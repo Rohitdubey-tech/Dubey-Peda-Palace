@@ -1,6 +1,6 @@
 // Shop side: everything except login needs a signed session cookie.
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, saveShop, basket, savePhoto, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { shop, saveShop, basket, savePhoto, getProof, dropProof, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
 import { makeCode, removeByPhone } from "../lib/accounts.mjs";
 
 const safe = ({ token, ...o }) => o, HOURS = 12, same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
@@ -77,6 +77,10 @@ export default async (req, context) => {
     if (what === "orders" && req.method === "GET") return signedIn(req) ? json(200, await (async () => { const [o, e] = await Promise.all([listOrders(indiaDay(-30)).then(catchUp), listEnquiries()]); return { today: indiaDay(), orders: o.map(safe), enquiries: e }; })()) : json(401, { error: "login" });
     if (what === "settings" && req.method === "GET") return signedIn(req) ? json(200, { shop: forAdmin(await shop()) }) : json(401, { error: "login" });
     if (what === "order" && req.method === "GET") { if (!signedIn(req)) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", o = KEY.test(k) && await getOrder(k); return o ? json(200, { order: safe(o) }) : json(404, { error: "missing" }); }
+    if (what === "proof" && req.method === "GET") {
+      if (!signedIn(req)) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", p = KEY.test(k) && await getProof(k);
+      return p ? new Response(p.b, { headers: { "content-type": p.type, "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" } }) : json(404, { error: "missing" });
+    }
     if (what === "check" && req.method === "GET") return signedIn(req) ? json(200, { mark: indiaDay() + await ordersMark(indiaDay(-30)) }) : json(401, { error: "login" });
     if (what === "report" && req.method === "GET") {
       if (!signedIn(req)) return json(401, { error: "login" });
@@ -111,7 +115,8 @@ export default async (req, context) => {
       if (!STEPS[x.status].includes(b.status)) { ok = false; return null; }
       return { ...x, status: b.status };
     });
+    if (o && ok && b.received === "none") await dropProof(b.key).catch((e) => console.error(e.message));
     return !o ? json(404, { error: "missing" }) : json(ok ? 200 : 409, { order: safe(o) });
   } catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
-export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry", "/api/admin/photo", "/api/admin/code"] };
+export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry", "/api/admin/photo", "/api/admin/code", "/api/admin/proof"] };

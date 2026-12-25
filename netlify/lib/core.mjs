@@ -45,8 +45,14 @@ export const basket = (S, b, atShop = false) => {
 // Product photos, already made small by the admin page. The name is a fingerprint of the picture itself.
 export const PHOTO = /^[0-9a-f]{24}$/;
 const kind = (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? "image/jpeg" : "";
-export const savePhoto = async (data) => { if (typeof data !== "string" || data.length > 1400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null; const b = Buffer.from(data, "base64"); if (!kind(b)) return null; const id = createHash("sha256").update(b).digest("hex").slice(0, 24); await store("photos").set(id, new Blob([b])); return id; };
+const picture = (data) => { if (typeof data !== "string" || data.length > 1400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null; const b = Buffer.from(data, "base64"); return kind(b) ? { b, id: createHash("sha256").update(b).digest("hex").slice(0, 24) } : null; };
+export const savePhoto = async (data) => { const p = picture(data); if (!p) return null; const { b, id } = p; await store("photos").set(id, new Blob([b])); return id; };
 export const getPhoto = async (id) => { const a = PHOTO.test(id) && await store("photos").get(id, { type: "arrayBuffer" }); if (!a) return null; const b = Buffer.from(a); return { b, type: kind(b) }; };
+// Payment screenshots. Kept apart from the product photos: only the shop can open them, on the admin page. One for each order.
+export const isPicture = (data) => !!picture(data);
+export const saveProof = async (key, data) => { const { b, id } = picture(data); await store("proofs").set(key, new Blob([b])); return id; };
+export const getProof = async (key) => { const a = await store("proofs").get(key, { type: "arrayBuffer" }); if (!a) return null; const b = Buffer.from(a); return { b, type: kind(b) }; };
+export const dropProof = (key) => store("proofs").delete(key);
 // Messages from the contact form
 export const ENQ = /^\d{13}-[0-9a-f]{8}$/;
 const enqBlobs = async () => (await store("enquiries").list()).blobs.filter((b) => ENQ.test(b.key)).sort((a, b) => b.key.localeCompare(a.key));
@@ -111,7 +117,8 @@ export const forget = async (phone) => {
   const asked = (await listEnquiries(5000)).filter((e) => e.phone === phone);
   if (!list.length && !asked.length) return { missing: true }; if (list.some(busy)) return { busy: true };
   for (const e of asked) await dropEnquiry(e.key);
-  for (const o of list) await changeOrder(o.key, (x) => ({ ...x, name: "", phone: "", addr: "", claim: null, token: "", forgotten: true }));
+  for (const o of list) await dropProof(o.key);
+  for (const o of list) await changeOrder(o.key, (x) => ({ ...x, name: "", phone: "", addr: "", at: null, claim: null, token: "", forgotten: true }));
   await history("2020-01-01"); // also clears the short copies used by the analysis
   return { count: list.length + asked.length };
 };

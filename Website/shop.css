@@ -50,3 +50,5 @@
 .acct-p{align-items:start;margin-top:56px;gap:32px}.acct-p .panel h2{font-size:1.6rem}.out{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;margin-top:12px}#del{margin-top:16px}#d-email{margin-top:16px;overflow-wrap:anywhere}#join-f a{font-weight:700}a.forget{text-align:center}
 .mine-s1{margin-top:40px}.mine-s1 h2{font-size:1.9rem}#cart-n:empty{display:none}.gate form h2{font-size:1.6rem;margin-top:20px}.gate form h2+p{margin-top:8px}
 .acct{min-height:100vh}
+.spot{margin-top:20px}.spot .btn{font-size:1.1rem;padding:13px 20px}.spot p{margin-top:8px}.spot p>.plainb{display:inline-block;margin:0 0 0 18px;padding:8px 0}#loc-see{display:inline-block;padding:8px 0;font-weight:700}
+.shot-f{position:relative;margin-bottom:8px}.shot-f .lab{margin-top:14px}.shot-f img{display:block;max-width:150px;max-height:220px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}.shot-f .btn{margin-top:0!important;cursor:pointer}.shot-f input:focus-visible+.btn{outline:3px solid var(--gold);outline-offset:3px}.shot-f .hint{margin-top:10px}

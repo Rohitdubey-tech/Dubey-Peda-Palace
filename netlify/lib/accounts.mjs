@@ -36,7 +36,7 @@ const join = (a, keys) => [...new Set([...keys, ...a])].slice(0, MAXORDERS);
 // The account is saved first and its logins after, so a login never points to nothing. Gives back what is already taken, if anything.
 const create = async (a, orders) => {
   const id = randomBytes(32).toString("hex"), s = fresh(), got = [];
-  await box().setJSON(id, { phone: "", tel: "", email: "", google: "", name: "", addr: "", zone: 0, salt: "", hash: "", ...a, orders: await proven(orders, a.phone), sessions: [s.saved], reset: null, created: Date.now() }, { onlyIfNew: true });
+  await box().setJSON(id, { phone: "", tel: "", email: "", google: "", name: "", addr: "", near: "", pin: "", zone: 0, salt: "", hash: "", ...a, orders: await proven(orders, a.phone), sessions: [s.saved], reset: null, created: Date.now() }, { onlyIfNew: true });
   for (const k of ["phone", "email", "google"]) if (a[k]) { if (await claim(k, a[k], id)) got.push(k); else { for (const g of got) await release(g, a[g], id); await box().delete(id); return { taken: k }; } }
   return { id, token: s.token };
 };
@@ -58,12 +58,12 @@ export const remove = async (a) => { for (const k of ["phone", "email", "google"
 // The shop deletes a customer's details: their account goes, and the number is taken off any other account that only used it for an order
 export const removeByPhone = async (phone) => {
   const own = await find("phone", phone); if (own) await remove(own); let n = own ? 1 : 0; const all = (await box().list()).blobs.map((b) => b.key);
-  for (let i = 0; i < all.length; i += 25) await Promise.all(all.slice(i, i + 25).map(async (id) => { const a = await get(id); if (a?.tel === phone) { n++; await change(id, (x) => ({ ...x, tel: "", addr: "", zone: 0 })); } }));
+  for (let i = 0; i < all.length; i += 25) await Promise.all(all.slice(i, i + 25).map(async (id) => { const a = await get(id); if (a?.tel === phone) { n++; await change(id, (x) => ({ ...x, tel: "", addr: "", near: "", pin: "", zone: 0 })); } }));
   return n > 0;
 };
 export const orders = async (me) => (await Promise.all(me.orders.map(getOrder))).filter((o) => o && !o.forgotten && o.token);
 // Adds a new order to the account of whoever is logged in, and keeps their latest number and address
-export const link = async (req, o, zone) => { const me = await who(req); if (me) await change(me.id, (a) => ({ ...a, tel: o.phone, addr: o.addr || a.addr, zone, orders: join(a.orders, [o.key]) })); };
+export const link = async (req, o, where) => { const me = await who(req); if (me) await change(me.id, (a) => ({ ...a, tel: o.phone, ...where, orders: join(a.orders, [o.key]) })); };
 // The shop makes a code after calling the customer back on their own number. It works once, for 30 minutes and 5 tries.
 export const makeCode = async (phone) => { const a = await find("phone", phone), code = String(randomInt(1e6)).padStart(6, "0"); return a && await change(a.id, (x) => ({ ...x, reset: { h: sha(a.id + ":" + code), exp: Date.now() + 18e5, tries: 0 } })) ? code : null; };
 export const useCode = async (phone, code, password) => {

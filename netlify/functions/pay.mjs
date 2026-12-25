@@ -3,15 +3,19 @@
 // /api/pay/status: the customer's own bill, opened with the secret token made for that order.
 // /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from the shop's saved settings, never from the browser.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, KEY } from "../lib/core.mjs";
 import { link } from "../lib/accounts.mjs";
 
-export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
+export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, at: o.at || null, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
 const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
 const start = async (b, ip, req) => {
   const S = await shop();
   const z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
+  // Landmark and PIN code join the address, so every bill and screen shows them. The map location is kept only with this order.
+  const near = z ? text(b.near, 80) : "", pin = z ? text(b.pin, 6) : "", p = z && b.at && typeof b.at === "object" ? b.at : null, at = p && { lat: p.lat, lng: p.lng, acc: p.acc };
+  if ((pin && !/^[1-9]\d{5}$/.test(pin)) || (at && !(Number.isFinite(at.lat) && at.lat > 6 && at.lat < 38 && Number.isFinite(at.lng) && at.lng > 68 && at.lng < 98 && Number.isInteger(at.acc) && at.acc >= 0 && at.acc < 1e5))) return json(400, { error: "invalid" });
+  const full = z ? [addr, near && (b.lang === "en" ? `Near: ${near}` : `पास में: ${near}`), pin && `PIN ${pin}`].filter(Boolean).join(", ") : "";
   const realDate = /^\d{4}-\d\d-\d\d$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
   if (!["online", "upi", "card", "cash"].includes(b.pay) || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
   if (!S.open) return json(409, { error: "closed" });
@@ -21,8 +25,8 @@ const start = async (b, ip, req) => {
   // The customer saw an older price: show them the new one before saving anything
   if (b.total !== undefined && b.total !== peda + fee) return json(409, { error: "price" });
   if (await tooMany("order", ip, 15, 60)) return json(429, { error: "slow" });
-  const o = await addOrder({ mode, n, items, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
-  await link(req, o, b.zone).catch((e) => console.error(e.message)); // the order counts even if this fails
+  const o = await addOrder({ mode, n, items, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: full, at: at || null, date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
+  await link(req, o, { zone: b.zone, ...(z ? { addr, near, pin } : {}) }).catch((e) => console.error(e.message)); // the order counts even if this fails
   if (!online) return json(200, { status: "placed", bill: view(o), key: o.key, token: o.token });
   const r = await razorpay("/orders", { amount: o.total * 100, currency: "INR", receipt: o.ref, notes: { key: o.key, name, phone } });
   await changeOrder(o.key, (x) => ({ ...x, razorpay: r.id }));
@@ -30,11 +34,12 @@ const start = async (b, ip, req) => {
 };
 const own = async (b, claim, ip) => {
   const key = text(b.key, 40), token = text(b.token, 48), utr = text(b.utr, 20);
-  if (!KEY.test(key) || (claim && utr && !/^\d{12}$/.test(utr))) return json(400, { error: "invalid" });
+  if (!KEY.test(key) || (claim && utr && !/^\d{12}$/.test(utr)) || (claim && b.proof && !isPicture(b.proof))) return json(400, { error: "invalid" });
   let o = await getOrder(key); if (!mine(o, token)) return json(404, { error: "missing" });
   if (claim) {
     if (await tooMany("claim", ip, 30, 60)) return json(429, { error: "slow" });
-    o = await changeOrder(key, (x) => x.paid || x.status === "cancelled" ? null : { ...x, pay: "upi", denied: false, claim: { utr, at: Math.floor(Date.now() / 1000) } });
+    const shot = b.proof && !o.paid && o.status !== "cancelled" ? await saveProof(key, b.proof) : "";
+    o = await changeOrder(key, (x) => x.paid || x.status === "cancelled" ? null : { ...x, pay: "upi", denied: false, claim: { utr, shot: shot || x.claim?.shot || "", at: Math.floor(Date.now() / 1000) } });
   }
   return json(200, { bill: view(o) });
 };

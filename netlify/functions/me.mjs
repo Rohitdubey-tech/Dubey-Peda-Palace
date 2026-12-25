@@ -2,7 +2,7 @@
 import { json, text, shop, tooMany } from "../lib/core.mjs";
 import { mobile, cleanEmail, goodPassword, signup, byLogin, checkPassword, enter, who, logout, details, newPassword, remove, orders, useCode, googleUser, viaGoogle, cookie } from "../lib/accounts.mjs";
 import { view } from "./pay.mjs";
-const about = (a) => ({ name: a.name, phone: a.phone, tel: a.phone || a.tel, email: a.email, addr: a.addr, zone: a.zone, google: !!a.google, password: !!a.hash });
+const about = (a) => ({ name: a.name, phone: a.phone, tel: a.phone || a.tel, email: a.email, addr: a.addr, near: a.near || "", pin: a.pin || "", zone: a.zone, google: !!a.google, password: !!a.hash });
 const inside = (r) => json(200, { ok: true }, cookie(r.id, r.token)), str = (v) => typeof v === "string" && v.length <= 200;
 // Wrong passwords are counted for the visitor and for the account being tried
 const tries = async (ip, login) => await tooMany("me-in", ip, 12, 15, false) || await tooMany("me-num", login, 12, 30, false);
@@ -45,8 +45,8 @@ export default async (req, context) => {
     const me = await who(req); if (!me) return json(401, { error: "login" }, cookie());
     if (what === "logout") { await logout(me); return json(200, {}, cookie()); }
     if (what === "save") {
-      const name = text(b.name, 60), addr = text(b.addr, 160), n = (await shop()).delivery.length; if (!name || !Number.isInteger(b.zone) || b.zone < 0 || b.zone > n || (b.phone && !mobile(b.phone))) return json(400, { error: "invalid" });
-      const r = await details(me, { name, addr, zone: b.zone, phone: b.phone, orders: b.orders }); return r?.taken ? json(409, { error: "taken", what: r.taken }) : json(200, { me: about(r) });
+      const name = text(b.name, 60), addr = text(b.addr, 160), near = text(b.near, 80), pin = text(b.pin, 6), n = (await shop()).delivery.length; if (!name || !Number.isInteger(b.zone) || b.zone < 0 || b.zone > n || (pin && !/^[1-9]\d{5}$/.test(pin)) || (b.phone && !mobile(b.phone))) return json(400, { error: "invalid" });
+      const r = await details(me, { name, addr, near, pin, zone: b.zone, phone: b.phone, orders: b.orders }); return r?.taken ? json(409, { error: "taken", what: r.taken }) : json(200, { me: about(r) });
     }
     if (what === "password" || what === "remove") {
       if (me.hash) { if (await tooMany("me-num", me.id, 12, 30, false)) return json(429, { error: "slow" }); if (!str(b.old) || !await checkPassword(me, b.old)) { await tooMany("me-num", me.id, 12, 30); return json(403, { error: "wrong" }); } }

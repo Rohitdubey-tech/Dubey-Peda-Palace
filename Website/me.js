@@ -60,7 +60,7 @@ window.ME = (() => {
     if (me?.acct) { me.orders = [{ key: r.key, token: r.token, ...r.bill, zone: order.zone }, ...me.orders].slice(0, MAX); return draw(); }
     if (!me && !$("keep").checked) return;
     const old = me?.orders || [], b = r.bill;
-    me = { name: order.name, phone: order.phone, addr: order.addr || me?.addr || "", zone: order.zone, at: Date.now(), orders: [{ key: r.key, token: r.token, ref: b.ref, date: b.date, mode: b.mode, n: b.n, items: b.items, total: b.total, zone: order.zone }, ...old].slice(0, MAX) };
+    me = { name: order.name, phone: order.phone, addr: order.addr || me?.addr || "", near: (order.addr ? order.near : me?.near) || "", pin: (order.addr ? order.pin : me?.pin) || "", zone: order.zone, at: Date.now(), orders: [{ key: r.key, token: r.token, ref: b.ref, date: b.date, mode: b.mode, n: b.n, items: b.items, total: b.total, zone: order.zone }, ...old].slice(0, MAX) };
     if (!save()) me = null; draw();
   };
   // Keeps the list in step with the bill on the page
@@ -70,7 +70,7 @@ window.ME = (() => {
     try {
       const r = await fetch("/api/me/get", { cache: "no-store", signal: AbortSignal.timeout(8000) }); if (!r.ok) return; const d = await r.json(); window.SITE.inside(!!d.me); if (!d.me) return;
       const typed = $("name").value && $("name").value !== me?.name, zone = (b) => C.delivery.findIndex((z) => z.km === b.km) + 1;
-      me = { acct: true, name: d.me.name, phone: d.me.tel, addr: d.me.addr, zone: d.me.zone, orders: d.orders.slice(0, MAX).map((o) => ({ key: o.key, token: o.token, ...o.bill, zone: zone(o.bill) })) }; live = {}; if (!typed) app.fill(me); draw();
+      me = { acct: true, name: d.me.name, phone: d.me.tel, addr: d.me.addr, near: d.me.near, pin: d.me.pin, zone: d.me.zone, orders: d.orders.slice(0, MAX).map((o) => ({ key: o.key, token: o.token, ...o.bill, zone: zone(o.bill) })) }; live = {}; if (!typed) app.fill(me); draw();
     } catch { /* checkout works without it */ }
   };
   return { add, update, start: (a) => { app = a; me = C.saveOrders ? read() : null; if (me) app.fill(me); draw(); if (C.saveOrders) account(); }, lang: (l) => { lang = l; note = ""; if (app) draw(); } };
