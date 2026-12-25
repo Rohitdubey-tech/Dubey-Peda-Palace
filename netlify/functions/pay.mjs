@@ -15,8 +15,8 @@ const start = async (b, ip, req) => {
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
   // Landmark and PIN code join the address, so every bill and screen shows them. The map location is kept only with this order.
   const near = z ? text(b.near, 80) : "", pin = z ? text(b.pin, 6) : "", p = z && b.at && typeof b.at === "object" ? b.at : null, at = p && { lat: p.lat, lng: p.lng, acc: p.acc };
-  if ((pin && !/^[1-9]\d{5}$/.test(pin)) || (at && !(Number.isFinite(at.lat) && at.lat > 6 && at.lat < 38 && Number.isFinite(at.lng) && at.lng > 68 && at.lng < 98 && Number.isInteger(at.acc) && at.acc >= 0 && at.acc < 1e5))) return json(400, { error: "invalid" });
-  const full = z ? [addr, near && (b.lang === "en" ? `Near: ${near}` : `पास में: ${near}`), pin && `PIN ${pin}`].filter(Boolean).join(", ") : "";
+  if ((z && (!near || !/^[1-9]\d{5}$/.test(pin))) || (at && !(Number.isFinite(at.lat) && at.lat > 6 && at.lat < 38 && Number.isFinite(at.lng) && at.lng > 68 && at.lng < 98 && Number.isInteger(at.acc) && at.acc >= 0 && at.acc < 1e5))) return json(400, { error: "invalid" });
+  const full = z ? [addr, b.lang === "en" ? `Near: ${near}` : `पास में: ${near}`, `PIN ${pin}`].join(", ") : "";
   const realDate = /^\d{4}-\d\d-\d\d$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
   if (!["online", "upi", "card", "cash"].includes(b.pay) || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
   if (!S.open) return json(409, { error: "closed" });
