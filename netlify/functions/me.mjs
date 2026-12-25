@@ -1,18 +1,18 @@
 // Customer accounts. Every change needs a request from this website itself; everything except joining and logging in needs the session cookie.
-import { json, text, shop, tooMany, RULES } from "../lib/core.mjs";
+import { json, text, shop, tooMany, giveBack, RULES } from "../lib/core.mjs";
 import { mobile, cleanEmail, goodPassword, signup, byLogin, checkPassword, enter, who, logout, details, newPassword, remove, orders, useCode, googleUser, viaGoogle, cookie } from "../lib/accounts.mjs";
 import { view } from "./pay.mjs";
 const about = (a) => ({ name: a.name, phone: a.phone, tel: a.phone || a.tel, email: a.email, addr: a.addr, near: a.near || "", pin: a.pin || "", zone: a.zone, google: !!a.google, password: !!a.hash });
 const inside = (r) => json(200, { ok: true }, cookie(r.id, r.token)), str = (v) => typeof v === "string" && v.length <= 200;
-// Wrong passwords are counted for the visitor and for the account being tried
-const tries = async (ip, login) => await tooMany("me-in", ip, 12, 15, false) || await tooMany("me-num", login, 12, 30, false);
-const miss = async (ip, login) => { await tooMany("me-in", ip, 12, 15); await tooMany("me-num", login, 12, 30); };
+// Every try is counted for the visitor and for the account being tried. A correct password gives the try back.
+const tries = async (ip, login) => await tooMany("me-in", ip, 12, 15) || await tooMany("me-num", login, 12, 30);
+const fine = (ip, login) => Promise.all([giveBack("me-in", ip, 15), giveBack("me-num", login, 30)]);
 const JOIN = {
   login: async (b, ip) => {
     const id = mobile(b.login) ? b.login : cleanEmail(b.login); if (!id || !str(b.password)) return json(400, { error: "invalid" });
     if (await tries(ip, id)) return json(429, { error: "slow" });
-    const a = await byLogin(id); if (!await checkPassword(a, b.password)) { await miss(ip, id); return json(401, { error: "wrong" }); }
-    return inside(await enter(a, b.orders));
+    const a = await byLogin(id); if (!await checkPassword(a, b.password)) return json(401, { error: "wrong" });
+    await fine(ip, id); return inside(await enter(a, b.orders));
   },
   signup: async (b, ip) => {
     const email = cleanEmail(b.email), name = text(b.name, 60); if (!mobile(b.phone) || !RULES.ok("email", email) || !RULES.ok("name", name)) return json(400, { error: "invalid" });
@@ -30,7 +30,7 @@ const JOIN = {
     const g = await googleUser(b.credential); if (!g) return json(401, { error: "google" });
     if (b.password !== undefined && (!str(b.password) || await tries(ip, g.email))) return json(429, { error: "slow" });
     const r = await viaGoogle(g, { password: b.password, mine: b.mine === true, orders: b.orders });
-    if (r?.ask) return json(409, { error: "link", email: g.email }); if (r?.wrong) { await miss(ip, g.email); return json(401, { error: "wrong" }); } if (!r || r.taken) return json(409, { error: "taken", what: r?.taken });
+    if (r?.ask) return json(409, { error: "link", email: g.email }); if (r?.wrong) return json(401, { error: "wrong" }); if (b.password !== undefined) await fine(ip, g.email); if (!r || r.taken) return json(409, { error: "taken", what: r?.taken });
     return inside(r);
   }
 };
@@ -49,7 +49,7 @@ export default async (req, context) => {
       const r = await details(me, { name, addr, near, pin, zone: b.zone, phone: b.phone, orders: b.orders }); return r?.taken ? json(409, { error: "taken", what: r.taken }) : json(200, { me: about(r) });
     }
     if (what === "password" || what === "remove") {
-      if (me.hash) { if (await tooMany("me-num", me.id, 12, 30, false)) return json(429, { error: "slow" }); if (!str(b.old) || !await checkPassword(me, b.old)) { await tooMany("me-num", me.id, 12, 30); return json(403, { error: "wrong" }); } }
+      if (me.hash) { if (await tooMany("me-num", me.id, 12, 30)) return json(429, { error: "slow" }); if (!str(b.old) || !await checkPassword(me, b.old)) return json(403, { error: "wrong" }); await giveBack("me-num", me.id, 30); }
       if (what === "remove") { await remove(me); return json(200, {}, cookie()); }
       return goodPassword(b.password, me) ? inside(await newPassword(me.id, b.password)) : json(400, { error: "weak" });
     }

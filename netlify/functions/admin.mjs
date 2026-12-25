@@ -1,6 +1,6 @@
 // Shop side: everything except login needs a signed session cookie.
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, saveShop, basket, savePhoto, getProof, dropProof, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { shop, saveShop, basket, savePhoto, getProof, dropProof, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, giveBack, endSession, isEnded, KEY } from "../lib/core.mjs";
 import { makeCode, removeByPhone } from "../lib/accounts.mjs";
 import { pushAll } from "../lib/push.mjs";
 
@@ -8,7 +8,8 @@ const safe = ({ token, push, ...o }) => o, HOURS = 12, same = (a, b) => timingSa
 // Changing the password signs everyone out, because the session key is made from it
 const sign = (exp) => createHmac("sha256", "peda-session:" + env("ADMIN_PASSWORD")).update(String(exp)).digest("hex");
 const cookie = (value, age) => ({ "set-cookie": `peda_admin=${value}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}` });
-const signedIn = (req) => { const m = (req.headers.get("cookie") || "").match(/(?:^|; )peda_admin=(\d+)\.([0-9a-f]{64})/); return !!m && +m[1] > Date.now() && same(m[2], sign(m[1])); };
+// Each login has its own number, so logging out ends that login on the server too. Gives back the number, or "".
+const session = async (req) => { const m = (req.headers.get("cookie") || "").match(/(?:^|; )peda_admin=(\d{13}\.([0-9a-f]{32}))\.([0-9a-f]{64})(?:;|$)/); return m && +m[1].slice(0, 13) > Date.now() && same(m[3], sign(m[1])) && !(await isEnded(m[2])) ? m[2] : ""; };
 const STEPS = { new: ["accepted", "cancelled"], accepted: ["ready", "cancelled"], ready: ["done", "cancelled"], done: [], cancelled: ["new"] };
 
 const words = (v, max) => typeof v === "string" ? v.replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
@@ -46,7 +47,7 @@ const forAdmin = ({ payment, ...s }) => ({ ...s, upi: { id: payment.upiId, name:
 // Saves a sale made at the shop, or a website order pasted from WhatsApp. The price always comes from the shop's saved settings.
 const sale = async (b) => {
   const S = await shop();
-  const z = b.zone === 0 ? null : S.delivery[b.zone - 1], name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), ref = text(b.ref, 12), paid = b.paid || "";
+  const z = b.zone === 0 ? null : Number.isInteger(b.zone) ? S.delivery[b.zone - 1] : undefined, name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), ref = text(b.ref, 12), paid = b.paid || "";
   if (z === undefined || !["", "upi", "cash", "card"].includes(paid) || (phone && !/^[6-9]\d{9}$/.test(phone)) || (z && !addr) || ((!paid || z || ref) && (!name || !phone)) || !/^[0-9a-f-]{36}$/.test(b.id) || (ref && !/^DP\d{4}-\d{4}$/.test(ref))) return json(400, { error: "invalid" });
   const { error, items, goods: peda, mode, n } = basket(S, b, true); if (error) return json(400, { error });
   let date = indiaDay();
@@ -75,29 +76,31 @@ export default async (req, context) => {
   if (env("ADMIN_PASSWORD").length < 12) return json(503, { error: "off" });
   const what = new URL(req.url).pathname.split("/").pop();
   try {
-    if (what === "orders" && req.method === "GET") return signedIn(req) ? json(200, await (async () => { const [o, e] = await Promise.all([listOrders(indiaDay(-30)).then(catchUp), listEnquiries()]); return { today: indiaDay(), orders: o.map(safe), enquiries: e }; })()) : json(401, { error: "login" });
-    if (what === "settings" && req.method === "GET") return signedIn(req) ? json(200, { shop: forAdmin(await shop()) }) : json(401, { error: "login" });
-    if (what === "order" && req.method === "GET") { if (!signedIn(req)) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", o = KEY.test(k) && await getOrder(k); return o ? json(200, { order: safe(o) }) : json(404, { error: "missing" }); }
+    const inside = what === "login" ? "" : await session(req);
+    if (what === "orders" && req.method === "GET") return inside ? json(200, await (async () => { const [o, e] = await Promise.all([listOrders(indiaDay(-30)).then(catchUp), listEnquiries()]); return { today: indiaDay(), orders: o.map(safe), enquiries: e }; })()) : json(401, { error: "login" });
+    if (what === "settings" && req.method === "GET") return inside ? json(200, { shop: forAdmin(await shop()) }) : json(401, { error: "login" });
+    if (what === "order" && req.method === "GET") { if (!inside) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", o = KEY.test(k) && await getOrder(k); return o ? json(200, { order: safe(o) }) : json(404, { error: "missing" }); }
     if (what === "proof" && req.method === "GET") {
-      if (!signedIn(req)) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", p = KEY.test(k) && await getProof(k);
-      return p ? new Response(p.b, { headers: { "content-type": p.type, "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" } }) : json(404, { error: "missing" });
+      if (!inside) return json(401, { error: "login" }); const k = new URL(req.url).searchParams.get("key") || "", p = KEY.test(k) && await getProof(k);
+      return p ? new Response(p.b, { headers: { "content-type": p.type, "cache-control": "private, max-age=600", "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff" } }) : json(404, { error: "missing" });
     }
-    if (what === "check" && req.method === "GET") return signedIn(req) ? json(200, { mark: indiaDay() + await ordersMark(indiaDay(-30)) }) : json(401, { error: "login" });
+    if (what === "check" && req.method === "GET") return inside ? json(200, { mark: indiaDay() + await ordersMark(indiaDay(-30)) }) : json(401, { error: "login" });
     if (what === "report" && req.method === "GET") {
-      if (!signedIn(req)) return json(401, { error: "login" });
+      if (!inside) return json(401, { error: "login" });
       const from = new URL(req.url).searchParams.get("from") || ""; if (!/^20\d\d-\d\d-\d\d$/.test(from)) return json(400, { error: "invalid" });
       return json(200, { today: indiaDay(), rows: await history(from) });
     }
     if (req.method !== "POST") return json(405, { error: "method" });
     if (req.headers.get("origin") !== new URL(req.url).origin) return json(403, { error: "origin" });
-    if (what === "logout") return json(200, {}, cookie("", 0));
+    if (what === "logout") { if (inside) await endSession(inside); return json(200, {}, cookie("", 0)); }
     const b = await req.json().catch(() => null); if (!b || typeof b !== "object") return json(400, { error: "invalid" });
     if (what === "login") {
-      if (await tooMany("login", context?.ip, 8, 15, false)) return json(429, { error: "slow" });
-      if (typeof b.password !== "string" || !same(b.password, env("ADMIN_PASSWORD"))) { await tooMany("login", context?.ip, 8, 15); return json(401, { error: "password" }); }
-      const exp = Date.now() + HOURS * 36e5; return json(200, {}, cookie(exp + "." + sign(exp), HOURS * 3600));
+      if (await tooMany("login", context?.ip, 8, 15)) return json(429, { error: "slow" });
+      if (typeof b.password !== "string" || b.password.length > 200 || !same(b.password, env("ADMIN_PASSWORD"))) return json(401, { error: "password" });
+      await giveBack("login", context?.ip, 15);
+      const id = Date.now() + HOURS * 36e5 + "." + randomBytes(16).toString("hex"); return json(200, {}, cookie(id + "." + sign(id), HOURS * 3600));
     }
-    if (!signedIn(req)) return json(401, { error: "login" });
+    if (!inside) return json(401, { error: "login" });
     if (what === "forget") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const r = await forget(b.phone); if (!r.busy && await removeByPhone(b.phone) && r.missing) return json(200, { count: 0 }); return json(r.missing ? 404 : r.busy ? 409 : 200, r); }
     if (what === "code") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const code = await makeCode(b.phone); return code ? json(200, { code }) : json(404, { error: "missing" }); }
     if (what === "sale") return await sale(b);

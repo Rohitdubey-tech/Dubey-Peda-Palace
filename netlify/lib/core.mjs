@@ -5,8 +5,10 @@ import "../../Website/config.js";
 import "../../Website/rules.js";
 export const S = globalThis.SHOP, RULES = globalThis.RULES;
 export const env = (k) => process.env[k] || "";
-export const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
-export const text = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+export const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
+// Control characters and marks that flip or hide text are taken out (the two joiners Hindi needs stay)
+export const plain = (v) => v.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "");
+export const text = (v, max) => typeof v === "string" ? plain(v.slice(0, 5000)).replace(/\s+/g, " ").trim().slice(0, max) : "";
 export const indiaDay = (plus = 0) => new Date(Date.now() + 5.5 * 36e5 + plus * 864e5).toISOString().slice(0, 10);
 export const razorOn = () => !!(env("RAZORPAY_KEY_ID") && env("RAZORPAY_KEY_SECRET"));
 export const razorpay = async (path, body) => {
@@ -49,8 +51,18 @@ const kind = (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray
 const picture = (data) => { if (typeof data !== "string" || data.length > 1400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null; const b = Buffer.from(data, "base64"); return kind(b) ? { b, id: createHash("sha256").update(b).digest("hex").slice(0, 24) } : null; };
 export const savePhoto = async (data) => { const p = picture(data); if (!p) return null; const { b, id } = p; await store("photos").set(id, new Blob([b])); return id; };
 export const getPhoto = async (id) => { const a = PHOTO.test(id) && await store("photos").get(id, { type: "arrayBuffer" }); if (!a) return null; const b = Buffer.from(a); return { b, type: kind(b) }; };
+// Reads a JPEG's real size from its own header, so a damaged file or a giant picture that could freeze the shop's phone is refused
+const jpegOk = (b) => {
+  if (b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8) return false;
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xff) return false; const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m === 0xff) { i++; continue; }
+    if (m >= 0xc0 && m <= 0xc2) { const h = b.readUInt16BE(i + 5), w = b.readUInt16BE(i + 7); return w >= 20 && h >= 20 && w <= 5000 && h <= 5000; }
+    if (n < 2 || m === 0xda || m === 0xd9) return false; i += 2 + n;
+  }
+  return false;
+};
 // Payment screenshots. Kept apart from the product photos: only the shop can open them, on the admin page. One for each order.
-export const isPicture = (data) => !!picture(data);
+export const isPicture = (data) => { const p = picture(data); return !!p && jpegOk(p.b); };
 export const saveProof = async (key, data) => { const { b, id } = picture(data); await store("proofs").set(key, new Blob([b])); return id; };
 export const getProof = async (key) => { const a = await store("proofs").get(key, { type: "arrayBuffer" }); if (!a) return null; const b = Buffer.from(a); return { b, type: kind(b) }; };
 export const dropProof = (key) => store("proofs").delete(key);
@@ -124,8 +136,22 @@ export const forget = async (phone) => {
   return { count: list.length + asked.length };
 };
 export const setPaid = (key, paid) => changeOrder(key, (o) => o.paid ? null : { ...o, paid });
-// True when this visitor has done something too often. Counts sit in fixed time windows.
-export const tooMany = async (what, ip, max, minutes, add = true) => {
-  const slot = Math.floor(Date.now() / 6e4 / minutes), key = what + "/" + createHmac("sha256", "peda-limit:" + env("ADMIN_PASSWORD")).update(ip || "none").digest("hex").slice(0, 32), cur = await store("limits").get(key, { type: "json" }), n = cur && cur.slot === slot ? cur.n : 0;
-  if (n >= max) return true; if (add) await store("limits").setJSON(key, { slot, n: n + 1 }); return false;
+// Counts one try and says whether that is too many. The count is taken before anything is checked, and each write must win its turn,
+// so sending many tries at the same moment does not get past the limit. If it cannot count, the answer is "too many".
+const limit = async (what, who, minutes, change) => {
+  const slot = Math.floor(Date.now() / 6e4 / minutes), key = what + "/" + createHmac("sha256", "peda-limit:" + env("ADMIN_PASSWORD")).update(who || "none").digest("hex").slice(0, 32);
+  for (let i = 0; i < 25; i++) {
+    const cur = await store("limits").getWithMetadata(key, { type: "json" }), n = cur && cur.data.slot === slot ? cur.data.n : 0, next = change(n); if (next === null) return false;
+    if ((await store("limits").setJSON(key, { slot, n: next }, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true })).modified) return true;
+    await new Promise((ok) => setTimeout(ok, 10 + Math.random() * 40));
+  }
+  return false;
 };
+export const tooMany = async (what, who, max, minutes) => !(await limit(what, who, minutes, (n) => n >= max ? null : n + 1));
+// A correct password gives its try back, so ordinary logins are never counted against anyone
+export const giveBack = (what, who, minutes) => limit(what, who, minutes, (n) => n > 0 ? n - 1 : null);
+// Requests sent by other websites through a visitor's browser are refused
+export const foreign = (req) => { const o = req.headers.get("origin"); return !!o && o !== new URL(req.url).origin; };
+// Admin logins that were logged out before they ran out
+export const endSession = async (id) => { await store("ended").setJSON(id, { at: Date.now() }); for (const b of (await store("ended").list()).blobs) { const x = await store("ended").get(b.key, { type: "json" }); if (x && x.at < Date.now() - 864e5) await store("ended").delete(b.key); } };
+export const isEnded = async (id) => !!(await store("ended").get(id, { type: "json" }));

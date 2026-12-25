@@ -3,7 +3,7 @@
 // /api/pay/status: the customer's own bill, opened with the secret token made for that order.
 // /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from the shop's saved settings, never from the browser.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, RULES, KEY } from "../lib/core.mjs";
+import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, RULES, foreign, KEY } from "../lib/core.mjs";
 import { link } from "../lib/accounts.mjs";
 import { pushKey, goodEndpoint } from "../lib/push.mjs";
 
@@ -11,7 +11,7 @@ export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, 
 const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
 const start = async (b, ip, req) => {
   const S = await shop();
-  const z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
+  const z = b.zone === 0 ? null : Number.isInteger(b.zone) ? S.delivery[b.zone - 1] : undefined, online = b.pay === "online";
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
   // Landmark and PIN code join the address, so every bill and screen shows them. The map location is kept only with this order.
   const near = z ? text(b.near, 80) : "", pin = z ? text(b.pin, 6) : "", p = z && b.at && typeof b.at === "object" ? b.at : null, at = p && { lat: p.lat, lng: p.lng, acc: p.acc };
@@ -65,6 +65,7 @@ const bill = async (b) => {
 };
 export default async (req, context) => {
   if (req.method !== "POST") return json(405, { error: "method" });
+  if (foreign(req)) return json(403, { error: "origin" });
   const path = new URL(req.url).pathname;
   if (path.endsWith("/bill") && !razorOn()) return json(503, { error: "off" });
   let body; try { body = await req.json(); } catch { return json(400, { error: "invalid" }); }
