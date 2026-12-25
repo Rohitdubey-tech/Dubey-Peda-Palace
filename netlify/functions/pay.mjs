@@ -5,8 +5,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, KEY } from "../lib/core.mjs";
 import { link } from "../lib/accounts.mjs";
+import { pushKey, goodEndpoint } from "../lib/push.mjs";
 
-export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, at: o.at || null, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
+export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, at: o.at || null, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", stage: o.status, bell: !!o.push?.length, created: o.created });
 const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
 const start = async (b, ip, req) => {
   const S = await shop();
@@ -43,6 +44,15 @@ const own = async (b, claim, ip) => {
   }
   return json(200, { bill: view(o) });
 };
+// The customer asks to be told when the order is ready. Without an address it only gives the key the browser needs.
+const notify = async (b, ip) => {
+  const key = text(b.key, 40), token = text(b.token, 48); if (!KEY.test(key) || (b.endpoint !== undefined && !goodEndpoint(b.endpoint))) return json(400, { error: "invalid" });
+  if (!mine(await getOrder(key), token)) return json(404, { error: "missing" });
+  if (b.off !== true && b.endpoint === undefined) return json(200, { pub: await pushKey() });
+  if (await tooMany("bell", ip, 40, 60)) return json(429, { error: "slow" });
+  const o = await changeOrder(key, (x) => b.off === true ? { ...x, push: [] } : ["new", "accepted"].includes(x.status) ? { ...x, push: [...new Set([b.endpoint, ...(x.push || [])])].slice(0, 3) } : null);
+  return json(200, { bill: view(o) });
+};
 const bill = async (b) => {
   const order = text(b.razorpay_order_id, 40), payment = text(b.razorpay_payment_id, 40), given = Buffer.from(text(b.razorpay_signature, 128));
   const right = Buffer.from(createHmac("sha256", env("RAZORPAY_KEY_SECRET")).update(order + "|" + payment).digest("hex"));
@@ -59,7 +69,7 @@ export default async (req, context) => {
   if (path.endsWith("/bill") && !razorOn()) return json(503, { error: "off" });
   let body; try { body = await req.json(); } catch { return json(400, { error: "invalid" }); }
   if (!body || typeof body !== "object") return json(400, { error: "invalid" });
-  try { return await (path.endsWith("/start") ? start(body, context?.ip, req) : path.endsWith("/bill") ? bill(body) : own(body, path.endsWith("/claim"), context?.ip)); }
+  try { return await (path.endsWith("/start") ? start(body, context?.ip, req) : path.endsWith("/bill") ? bill(body) : path.endsWith("/notify") ? notify(body, context?.ip) : own(body, path.endsWith("/claim"), context?.ip)); }
   catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
-export const config = { path: ["/api/pay/start", "/api/pay/bill", "/api/pay/claim", "/api/pay/status"] };
+export const config = { path: ["/api/pay/start", "/api/pay/bill", "/api/pay/claim", "/api/pay/status", "/api/pay/notify"] };

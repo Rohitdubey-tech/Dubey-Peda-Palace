@@ -2,8 +2,9 @@
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { shop, saveShop, basket, savePhoto, getProof, dropProof, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
 import { makeCode, removeByPhone } from "../lib/accounts.mjs";
+import { pushAll } from "../lib/push.mjs";
 
-const safe = ({ token, ...o }) => o, HOURS = 12, same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+const safe = ({ token, push, ...o }) => o, HOURS = 12, same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 // Changing the password signs everyone out, because the session key is made from it
 const sign = (exp) => createHmac("sha256", "peda-session:" + env("ADMIN_PASSWORD")).update(String(exp)).digest("hex");
 const cookie = (value, age) => ({ "set-cookie": `peda_admin=${value}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}` });
@@ -104,17 +105,18 @@ export default async (req, context) => {
     if (what === "photo") { const id = await savePhoto(b.data); return id ? json(200, { id }) : json(400, { error: "invalid" }); }
     if (what === "enquiry") { if (!ENQ.test(b.key)) return json(400, { error: "invalid" }); if (b.remove === true) { await dropEnquiry(b.key); return json(200, { removed: true }); } const e = await changeEnquiry(b.key, b.done === true); return e ? json(200, { enquiry: e }) : json(404, { error: "missing" }); }
     if (what !== "update" || !KEY.test(b.key)) return json(400, { error: "invalid" });
-    let ok = true;
-    const o = await changeOrder(b.key, (x) => {
-      ok = true;
+    let ok = true, tell = false;
+    let o = await changeOrder(b.key, (x) => {
+      ok = true; tell = false;
       if (b.received === "cash" || b.received === "upi") { if (x.paid || x.status === "cancelled") { ok = false; return null; } return { ...x, paid: { method: b.received, at: Math.floor(Date.now() / 1000) } }; }
       if (b.received === "none") { if (x.paid || !x.claim) { ok = false; return null; } return { ...x, claim: null, denied: true }; }
       // A shop sale typed by mistake can be taken out, and put back as it was
       if (x.source === "shop" && b.status === "cancelled" && x.status === "done") return { ...x, status: "cancelled" };
       if (x.source === "shop" && b.status === "new" && x.status === "cancelled") return { ...x, status: x.km ? "accepted" : "done" };
       if (!STEPS[x.status].includes(b.status)) { ok = false; return null; }
-      return { ...x, status: b.status };
+      tell = b.status === "ready" && x.push?.length > 0; return { ...x, status: b.status };
     });
+    if (o && ok && tell) try { const { told, keep } = await pushAll(o.push); o = await changeOrder(b.key, (x) => ({ ...x, push: keep, told })); } catch (e) { console.error(e.message); }
     if (o && ok && b.received === "none") await dropProof(b.key).catch((e) => console.error(e.message));
     return !o ? json(404, { error: "missing" }) : json(ok ? 200 : 409, { order: safe(o) });
   } catch (e) { console.error(e.message); return json(502, { error: "failed" }); }

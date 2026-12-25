@@ -118,7 +118,7 @@ export const forget = async (phone) => {
   if (!list.length && !asked.length) return { missing: true }; if (list.some(busy)) return { busy: true };
   for (const e of asked) await dropEnquiry(e.key);
   for (const o of list) await dropProof(o.key);
-  for (const o of list) await changeOrder(o.key, (x) => ({ ...x, name: "", phone: "", addr: "", at: null, claim: null, token: "", forgotten: true }));
+  for (const o of list) await changeOrder(o.key, (x) => ({ ...x, name: "", phone: "", addr: "", at: null, push: [], claim: null, token: "", forgotten: true }));
   await history("2020-01-01"); // also clears the short copies used by the analysis
   return { count: list.length + asked.length };
 };

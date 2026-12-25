@@ -3,8 +3,8 @@
 window.ME = (() => {
   const C = window.SHOP, $ = (id) => document.getElementById(id), KEY = "peda-me", MAX = 20, YEAR = 365 * 864e5;
   const T = {
-    hi: { hello: (n) => `नमस्ते, ${n}`, list: (n) => `मेरे ऑर्डर (${n})`, again: "फिर से ऑर्डर", see: "बिल देखिए", forget: "मेरी जानकारी हटाइए", acct: "मेरा अकाउंट", inside: "आप लॉग इन हैं। यह ऑर्डर आपके अकाउंट में सेव होगा।", saved: "आपकी जानकारी इस फ़ोन पर सेव है।", sure: "इस फ़ोन से आपका नाम, नंबर, पता और ऑर्डर की सूची हट जाएगी। दुकान के पास आपके ऑर्डर रहेंगे। हटाएँ?", paid: "पेमेंट मिल गया", due: "पेमेंट बाकी है", check: "पेमेंट जाँची जा रही है", off: "रद्द", load: "देखा जा रहा है…", net: "अभी नहीं खुला। इंटरनेट देखकर फिर कोशिश कीजिए।", gone: "यह ऑर्डर अब उपलब्ध नहीं है।" },
-    en: { hello: (n) => `Namaste, ${n}`, list: (n) => `My orders (${n})`, again: "Order again", see: "See bill", forget: "Forget me", acct: "My account", inside: "You are logged in. This order will be saved in your account.", saved: "Your details are saved on this phone.", sure: "Your name, number, address and order list will be removed from this phone. The shop still keeps your orders. Remove them?", paid: "Payment received", due: "Payment due", check: "Payment being checked", off: "Cancelled", load: "Checking…", net: "This did not open. Check the internet and try again.", gone: "This order is no longer available." }
+    hi: { hello: (n) => `नमस्ते, ${n}`, list: (n) => `मेरे ऑर्डर (${n})`, again: "फिर से ऑर्डर", see: "बिल देखिए", forget: "मेरी जानकारी हटाइए", acct: "मेरा अकाउंट", inside: "आप लॉग इन हैं। यह ऑर्डर आपके अकाउंट में सेव होगा।", saved: "आपकी जानकारी इस फ़ोन पर सेव है।", sure: "इस फ़ोन से आपका नाम, नंबर, पता और ऑर्डर की सूची हट जाएगी। दुकान के पास आपके ऑर्डर रहेंगे। हटाएँ?", paid: "पेमेंट मिल गया", due: "पेमेंट बाकी है", check: "पेमेंट जाँची जा रही है", off: "रद्द", ready: "ऑर्डर तैयार है", load: "देखा जा रहा है…", net: "अभी नहीं खुला। इंटरनेट देखकर फिर कोशिश कीजिए।", gone: "यह ऑर्डर अब उपलब्ध नहीं है।" },
+    en: { hello: (n) => `Namaste, ${n}`, list: (n) => `My orders (${n})`, again: "Order again", see: "See bill", forget: "Forget me", acct: "My account", inside: "You are logged in. This order will be saved in your account.", saved: "Your details are saved on this phone.", sure: "Your name, number, address and order list will be removed from this phone. The shop still keeps your orders. Remove them?", paid: "Payment received", due: "Payment due", check: "Payment being checked", off: "Cancelled", ready: "Order is ready", load: "Checking…", net: "This did not open. Check the internet and try again.", gone: "This order is no longer available." }
   };
   let lang = "hi", me = null, app = null, live = {}, opened = false, note = "";
   const t = () => T[lang], rupee = (n) => "₹" + n.toLocaleString("en-IN");
@@ -19,7 +19,7 @@ window.ME = (() => {
   };
   const status = async (o) => { const r = await fetch("/api/pay/status", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: o.key, token: o.token }) }); if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return (await r.json()).bill; };
   const drop = (o) => { me.orders = me.orders.filter((x) => x.key !== o.key); save(); };
-  const label = (b) => b.cancelled ? t().off : b.paid ? t().paid : b.claim ? t().check : t().due;
+  const label = (b) => b.cancelled ? t().off : b.stage === "ready" ? t().ready : b.paid ? t().paid : b.claim ? t().check : t().due;
   const draw = () => {
     const box = $("mine"); box.hidden = !me; $("keep-f").hidden = !!me || !C.saveOrders; $("join-f").hidden = !!me?.acct || !C.saveOrders; if (!me) return;
     const add = (to, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; to.append(e); return e; };
