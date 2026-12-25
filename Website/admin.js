@@ -23,7 +23,7 @@
     document.querySelectorAll("#tabs button").forEach((b) => { const k = b.dataset.t; b.textContent = `${t()[k]} (${all.filter((o) => group(o) === k).length})`; b.setAttribute("aria-pressed", k === tab); });
     const fresh = all.filter((o) => o.status === "new").length; document.title = (fresh ? `(${fresh}) ` : "") + "Admin | Dubey Peda Palace";
     $("msg").textContent = note || (mine.length ? "" : t().none); $("list").textContent = "";
-    mine.sort((a, b) => tab === "past" ? b.key.localeCompare(a.key) : open(b) - open(a) || a.date.localeCompare(b.date) || a.created - b.created).forEach((o) => {
+    mine.sort((a, b) => tab === "past" ? b.key.localeCompare(a.key) : (b.status === "new") - (a.status === "new") || (a.status === "new" ? b.created - a.created : open(b) - open(a) || a.date.localeCompare(b.date) || a.created - b.created)).forEach((o) => {
       const a = el($("list"), "article", "", "o" + (open(o) ? "" : " off")), l = el(a, "div"), i = el(a, "div", "", "info"), s = el(a, "div", "", "sum"), d = el(a, "div", "", "do");
       a.dataset.key = o.key;       el(l, "h2", window.PAY.qty(o, lang)); el(l, "p", `${o.ref}, ${o.source === "shop" ? t().shop + ", " : ""}${t().st[o.status]}`, "no");
       el(i, "p", o.name || (o.source === "shop" ? t().walk : t().gone), "who"); if (o.phone) el(i, "p", `${o.phone.slice(0, 5)} ${o.phone.slice(5)}`); el(i, "p", `${t().need}: ${dmy(o.date)}`); if (o.date < today && open(o)) el(i, "p", t().late, "late"); el(i, "p", o.km ? o.addr : t().pick);
