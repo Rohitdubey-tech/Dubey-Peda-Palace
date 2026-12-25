@@ -59,7 +59,7 @@ window.ME = (() => {
   const add = (order, r) => {
     if (!me && !$("keep").checked) return;
     const old = me?.orders || [], b = r.bill;
-    me = { name: order.name, phone: order.phone, addr: order.addr || me?.addr || "", zone: order.zone, at: Date.now(), orders: [{ key: r.key, token: r.token, ref: b.ref, date: b.date, mode: b.mode, n: b.n, total: b.total, zone: order.zone }, ...old].slice(0, MAX) };
+    me = { name: order.name, phone: order.phone, addr: order.addr || me?.addr || "", zone: order.zone, at: Date.now(), orders: [{ key: r.key, token: r.token, ref: b.ref, date: b.date, mode: b.mode, n: b.n, items: b.items, total: b.total, zone: order.zone }, ...old].slice(0, MAX) };
     if (!save()) me = null; draw();
   };
   // Keeps the list in step with the bill on the page

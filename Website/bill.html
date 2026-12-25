@@ -15,18 +15,17 @@
   <div>
     <h1 data-en="Make a bill">बिल बनाइए</h1>
     <p class="can" id="can" role="status" hidden></p>
+    <div id="prod-f"><label class="lab" for="prod" data-en="Product">मिठाई</label><select id="prod"></select></div>
     <div class="chips" id="chips"></div>
-    <details id="wa-box"><summary data-en="Have a WhatsApp order? Paste it here">WhatsApp का ऑर्डर है? यहाँ पेस्ट कीजिए</summary>
-    <label class="lab" for="paste" data-en="Paste the customer's WhatsApp order here">ग्राहक का WhatsApp ऑर्डर यहाँ पेस्ट कीजिए</label>
-    <textarea id="paste" rows="4"></textarea>
-    <p class="hint" id="paste-m" role="status" data-en="Or fill in the details below yourself.">या नीचे खुद भर लीजिए।</p>
-    </details>
-    <p class="warn" id="warn" role="alert" hidden></p>
+    <div class="two">
+      <div><label class="lab" for="qty" data-en="Quantity">मात्रा</label><input id="qty" inputmode="decimal" autocomplete="off" value="1"><p class="err" id="qty-e"></p></div>
+      <div><label class="lab" for="unit" data-en="Kilos or pieces">किलो या पीस</label><select id="unit"><option value="kg" data-en="Kilos">किलो</option><option value="pc" data-en="Pieces">पीस</option></select></div>
+    </div>
+    <button type="button" class="btn alt" id="more" data-en="Add another item">एक और चीज़ जोड़िए</button>
+    <ul id="items" class="items"></ul>
     <div class="two">
       <div><label class="lab" for="name" data-en="Customer's name">ग्राहक का नाम</label><input id="name" autocomplete="off" maxlength="60"><p class="err" id="name-e"></p></div>
       <div><label class="lab" for="phone" data-en="Customer's mobile number">ग्राहक का मोबाइल नंबर</label><input id="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="16"><p class="err" id="phone-e"></p></div>
-      <div><label class="lab" for="qty" data-en="Quantity">मात्रा</label><input id="qty" inputmode="decimal" autocomplete="off" value="1"><p class="err" id="qty-e"></p></div>
-      <div><label class="lab" for="unit" data-en="Kilos or pieces">किलो या पीस</label><select id="unit"><option value="kg" data-en="Kilos">किलो</option><option value="pc" data-en="Pieces">पीस</option></select></div>
       <div><label class="lab" for="how" data-en="Pickup or delivery">दुकान से या डिलीवरी</label><select id="how"></select></div>
       <div><label class="lab" for="paid" data-en="Payment">पेमेंट</label><select id="paid"><option value="" data-en="Not paid yet">अभी बाकी है</option><option value="upi" data-en="Received by UPI">UPI से मिल गया</option><option value="cash" data-en="Received in cash">नकद मिल गया</option><option value="card" data-en="Received by card">कार्ड से मिल गया</option></select></div>
     </div>

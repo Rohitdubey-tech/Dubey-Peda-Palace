@@ -1,6 +1,6 @@
 // Shop side: everything except login needs a signed session cookie.
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
-import { shop, saveShop, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { shop, saveShop, basket, savePhoto, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
 
 const safe = ({ token, ...o }) => o, HOURS = 12, same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 // Changing the password signs everyone out, because the session key is made from it
@@ -14,16 +14,27 @@ const both = (v, max) => ({ hi: words(v?.hi, max), en: words(v?.en, max) });
 const whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi, rising = (l, lo, hi, max) => Array.isArray(l) && l.length > 0 && l.length <= max && l.every((n, i) => whole(n, lo, hi) && (!i || n > l[i - 1])), mobile = (p) => typeof p === "string" && /^[6-9]\d{9}$/.test(p);
 // Checks each settings form. Returns null if something is not right. UPI details are not here on purpose: they can only be changed in config.js.
 const PARTS = {
-  product: (b, s) => typeof b.open === "boolean" && whole(b.pricePerKg, 1, 20000) && whole(b.pricePerPiece, 1, 2000) && rising(b.sizes, s.minGrams, s.maxKg * 1000, 8) ? { open: b.open, pricePerKg: b.pricePerKg, pricePerPiece: b.pricePerPiece, sizes: b.sizes } : null,
+  open: (b) => typeof b.open === "boolean" ? { open: b.open } : null,
+  // Adds a product (no id) or changes one
+  product: (b, s) => {
+    const at = b.id ? s.products.findIndex((p) => p.id === b.id) : s.products.length, name = both(b.name, 60); if (at < 0 || at >= 40) return null;
+    if (!name.hi || !name.en || !whole(b.kg, 0, 20000) || !whole(b.pc, 0, 5000) || !(b.kg || b.pc) || typeof b.out !== "boolean" || typeof b.hidden !== "boolean" || !(b.photo === "" || PHOTO.test(b.photo))) return null;
+    if (b.kg ? !rising(b.sizes, s.minGrams, s.maxKg * 1000, 8) : false) return null;
+    const sizes = b.kg ? b.sizes : [], outSizes = Array.isArray(b.outSizes) ? sizes.filter((g) => b.outSizes.includes(g)) : [];
+    const p = { id: b.id || randomBytes(5).toString("hex"), name, kg: b.kg, pc: b.pc, sizes, outSizes, out: b.out, hidden: b.hidden, photo: b.photo, text: both(b.text, 800), ingredients: both(b.ingredients, 600), storage: both(b.storage, 600) };
+    const products = [...s.products]; products[at] = p; return products.some((x) => !x.hidden) ? { products } : null;
+  },
+  stock: (b, s) => s.products.some((p) => p.id === b.id) && typeof b.out === "boolean" ? { products: s.products.map((p) => p.id === b.id ? { ...p, out: b.out } : p) } : null,
+  remove: (b, s) => { const products = s.products.filter((p) => p.id !== b.id); return products.length < s.products.length && products.some((p) => !p.hidden) ? { products } : null; },
   delivery: (b, s) => {
     const d = b.delivery, h = both(b.hours, 80);
-    if (!Array.isArray(d) || d.length > 5 || !d.every((z, i) => whole(z?.km, 1, 200) && whole(z?.charge, 0, 5000) && (!i || z.km > d[i - 1].km)) || !h.hi || !h.en || !whole(b.maxKg, 1, 2000) || !whole(b.maxPieces, 1, 50000) || b.maxKg * 1000 < s.sizes.at(-1) || b.maxPieces < s.pieceSizes.at(-1)) return null;
+    if (!Array.isArray(d) || d.length > 5 || !d.every((z, i) => whole(z?.km, 1, 200) && whole(z?.charge, 0, 5000) && (!i || z.km > d[i - 1].km)) || !h.hi || !h.en || !whole(b.maxKg, 1, 2000) || !whole(b.maxPieces, 1, 50000) || b.maxKg * 1000 < Math.max(0, ...s.products.flatMap((p) => p.sizes)) || b.maxPieces < s.pieceSizes.at(-1)) return null;
     return { delivery: d.map((z) => ({ km: z.km, charge: z.charge })), hours: h, maxKg: b.maxKg, maxPieces: b.maxPieces };
   },
   contact: (b) => { const p = both(b.place, 200); return mobile(b.whatsapp) && Array.isArray(b.phones) && b.phones.length > 0 && b.phones.length <= 4 && b.phones.every(mobile) && p.hi && p.en && /^(\d{14})?$/.test(b.fssai) ? { whatsapp: "91" + b.whatsapp, phones: [...new Set(b.phones)], place: p, fssai: b.fssai } : null; },
   content: (b) => {
-    const max = { notice: 120, heroLine: 80, heroText: 240, description: 800, ingredients: 600, storage: 600, about: 2500 }, c = {};
-    for (const k in max) if (b[k] !== undefined) { c[k] = both(b[k], max[k]); if (["heroLine", "heroText", "description", "about"].includes(k) && !(c[k].hi && c[k].en)) return null; }
+    const max = { notice: 120, heroLine: 80, heroText: 240, about: 2500 }, c = {};
+    for (const k in max) if (b[k] !== undefined) { c[k] = both(b[k], max[k]); if (["heroLine", "heroText", "about"].includes(k) && !(c[k].hi && c[k].en)) return null; }
     if (b.faq !== undefined) { if (!Array.isArray(b.faq) || b.faq.length > 10) return null; c.faq = b.faq.map((f) => ({ q: both(f?.q, 160), a: both(f?.a, 600) })); if (!c.faq.every((f) => f.q.hi && f.q.en && f.a.hi && f.a.en)) return null; }
     return Object.keys(c).length ? { content: c } : null;
   }
@@ -33,15 +44,16 @@ const forAdmin = ({ payment, ...s }) => ({ ...s, upi: { id: payment.upiId, name:
 // Saves a sale made at the shop, or a website order pasted from WhatsApp. The price always comes from the shop's saved settings.
 const sale = async (b) => {
   const S = await shop();
-  const kg = b.mode === "kg", n = b.n, z = b.zone === 0 ? null : S.delivery[b.zone - 1], name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), ref = text(b.ref, 12), paid = b.paid || "";
-  if (!["kg", "pc"].includes(b.mode) || !Number.isInteger(n) || n < 1 || n > (kg ? S.maxKg * 1000 : S.maxPieces) || z === undefined || !["", "upi", "cash", "card"].includes(paid) || (phone && !/^[6-9]\d{9}$/.test(phone)) || (z && !addr) || ((!paid || z || ref) && (!name || !phone)) || !/^[0-9a-f-]{36}$/.test(b.id) || (ref && !/^DP\d{4}-\d{4}$/.test(ref))) return json(400, { error: "invalid" });
+  const z = b.zone === 0 ? null : S.delivery[b.zone - 1], name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), ref = text(b.ref, 12), paid = b.paid || "";
+  if (z === undefined || !["", "upi", "cash", "card"].includes(paid) || (phone && !/^[6-9]\d{9}$/.test(phone)) || (z && !addr) || ((!paid || z || ref) && (!name || !phone)) || !/^[0-9a-f-]{36}$/.test(b.id) || (ref && !/^DP\d{4}-\d{4}$/.test(ref))) return json(400, { error: "invalid" });
+  const { error, items, goods: peda, mode, n } = basket(S, b, true); if (error) return json(400, { error });
   let date = indiaDay();
   if (ref) { // the number holds the day and month; pick the year that puts it nearest to today
     const y = +date.slice(0, 4), md = `-${ref.slice(2, 4)}-${ref.slice(4, 6)}`, far = (d) => Math.abs(Date.parse(d) - Date.parse(date));
     date = [y, y + 1, y - 1].map((x) => x + md).filter((d) => !isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d).sort((p, q) => far(p) - far(q))[0]; if (!date) return json(400, { error: "invalid" });
   }
-  const peda = kg ? Math.round(n * S.pricePerKg / 1000) : n * S.pricePerPiece, fee = z ? z.charge : 0, now = Math.floor(Date.now() / 1000);
-  const o = { mode: b.mode, n, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: paid || "cash", paid: paid ? { method: paid, at: now } : null, token: "", status: z || ref ? "accepted" : "done", source: ref ? "web" : "shop", created: now };
+  const fee = z ? z.charge : 0, now = Math.floor(Date.now() / 1000);
+  const o = { mode, n, items, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: paid || "cash", paid: paid ? { method: paid, at: now } : null, token: "", status: z || ref ? "accepted" : "done", source: ref ? "web" : "shop", created: now };
   if (!ref) return json(200, { order: safe(await addSale(o, b.id)), already: false });
   const r = await addPasted(o, ref); return json(200, { order: safe(r.o), already: r.already });
 };
@@ -82,7 +94,8 @@ export default async (req, context) => {
     if (!signedIn(req)) return json(401, { error: "login" });
     if (what === "forget") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const r = await forget(b.phone); return json(r.missing ? 404 : r.busy ? 409 : 200, r); }
     if (what === "sale") return await sale(b);
-    if (what === "settings") { const part = Object.hasOwn(PARTS, b.part) && b.data && typeof b.data === "object" ? PARTS[b.part](b.data, await shop()) : null; if (!part) return json(400, { error: "invalid" }); await saveShop(part); return json(200, { shop: forAdmin(await shop()) }); }
+    if (what === "settings") { if (!Object.hasOwn(PARTS, b.part) || !b.data || typeof b.data !== "object" || !await saveShop((s) => PARTS[b.part](b.data, s))) return json(400, { error: "invalid" }); return json(200, { shop: forAdmin(await shop()) }); }
+    if (what === "photo") { const id = await savePhoto(b.data); return id ? json(200, { id }) : json(400, { error: "invalid" }); }
     if (what === "enquiry") { if (!ENQ.test(b.key)) return json(400, { error: "invalid" }); if (b.remove === true) { await dropEnquiry(b.key); return json(200, { removed: true }); } const e = await changeEnquiry(b.key, b.done === true); return e ? json(200, { enquiry: e }) : json(404, { error: "missing" }); }
     if (what !== "update" || !KEY.test(b.key)) return json(400, { error: "invalid" });
     let ok = true;
@@ -99,4 +112,4 @@ export default async (req, context) => {
     return !o ? json(404, { error: "missing" }) : json(ok ? 200 : 409, { order: safe(o) });
   } catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
-export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry"] };
+export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry", "/api/admin/photo"] };

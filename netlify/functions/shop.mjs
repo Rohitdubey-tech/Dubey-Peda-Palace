@@ -1,12 +1,14 @@
 // Public. GET /api/shop: prices, delivery, contact details and text for the website. POST /api/shop/enquiry: the contact form.
 import { randomBytes } from "node:crypto";
-import { shop, json, text, addEnquiry, tooMany } from "../lib/core.mjs";
+import { shop, json, text, addEnquiry, getPhoto, tooMany } from "../lib/core.mjs";
 export default async (req, context) => {
   try {
-    if (new URL(req.url).pathname === "/api/shop") {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith("/api/shop/photo/")) { const p = req.method === "GET" && await getPhoto(path.slice(16)); return p ? new Response(p.b, { headers: { "content-type": p.type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } }) : json(404, { error: "missing" }); }
+    if (path === "/api/shop") {
       if (req.method !== "GET") return json(405, { error: "method" });
-      const { open, pricePerKg, pricePerPiece, sizes, delivery, hours, maxKg, maxPieces, whatsapp, phones, place, fssai, content } = await shop();
-      return json(200, { open, pricePerKg, pricePerPiece, sizes, delivery, hours, maxKg, maxPieces, whatsapp, phones, place, fssai, content });
+      const { open, products, delivery, hours, maxKg, maxPieces, whatsapp, phones, place, fssai, content } = await shop();
+      return json(200, { open, products: products.filter((p) => !p.hidden), delivery, hours, maxKg, maxPieces, whatsapp, phones, place, fssai, content });
     }
     if (req.method !== "POST") return json(405, { error: "method" });
     const b = await req.json().catch(() => null), name = text(b?.name, 60), phone = text(b?.phone, 10), message = typeof b?.message === "string" ? b.message.replace(/\r/g, "").trim().slice(0, 1000) : "";
@@ -16,4 +18,4 @@ export default async (req, context) => {
     return json(200, { saved: true });
   } catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
-export const config = { path: ["/api/shop", "/api/shop/enquiry"] };
+export const config = { path: ["/api/shop", "/api/shop/enquiry", "/api/shop/photo/:id"] };

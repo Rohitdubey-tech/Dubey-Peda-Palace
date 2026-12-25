@@ -21,13 +21,32 @@ const store = (name) => getStore({ name, consistency: "strong" });
 // Prices, delivery, contact details and website text saved in admin. Anything not saved there comes from config.js.
 export const saved = async () => (await store("settings").get("shop", { type: "json" })) || {};
 export const shop = async () => { const x = await saved(); return { ...S, ...x, content: { ...S.content, ...x.content } }; };
-export const saveShop = async (part) => {
+// make(current) gives the part to save, or null if something is not right. It runs again if someone else saved meanwhile.
+export const saveShop = async (make) => {
   for (let i = 0; i < 6; i++) {
-    const cur = await store("settings").getWithMetadata("shop", { type: "json" }), old = cur?.data || {}, next = { ...old, ...part, content: { ...old.content, ...part.content } };
+    const cur = await store("settings").getWithMetadata("shop", { type: "json" }), old = cur?.data || {}, part = make({ ...S, ...old, content: { ...S.content, ...old.content } }); if (!part) return null; const next = { ...old, ...part, content: { ...old.content, ...part.content } };
     if ((await store("settings").setJSON("shop", next, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true })).modified) return next;
   }
   throw new Error("Settings are busy");
 };
+// Works out what is being ordered. Prices and names always come from the shop's saved products, never from the browser.
+// The shop itself can still sell something marked as out of stock (atShop).
+export const basket = (S, b, atShop = false) => {
+  const list = Array.isArray(b.items) ? b.items : [{ id: S.products[0].id, mode: b.mode, s: b.n, q: 1 }], out = [], sum = { kg: 0, pc: 0 }; if (!list.length || list.length > 40) return { error: "invalid" };
+  for (const x of list) {
+    const p = S.products.find((y) => y.id === x?.id), n = x?.s * x?.q; if (!["kg", "pc"].includes(x?.mode) || !Number.isInteger(x.s) || !Number.isInteger(x.q) || x.s < 1 || x.q < 1 || !Number.isSafeInteger(n)) return { error: "invalid" };
+    if (!p || !p[x.mode] || (!atShop && (p.hidden || p.out || (x.mode === "kg" && p.outSizes.includes(x.s))))) return { error: "stock" };
+    const same = out.find((y) => y.id === p.id && y.mode === x.mode); if (same) same.n += n; else out.push({ id: p.id, name: p.name, mode: x.mode, n }); sum[x.mode] += n;
+  }
+  if (sum.kg > S.maxKg * 1000 || sum.pc > S.maxPieces || (!atShop && out.some((y) => y.n < (y.mode === "kg" ? S.minGrams : S.minPieces)))) return { error: "invalid" };
+  for (const y of out) { const p = S.products.find((z) => z.id === y.id); y.price = y.mode === "kg" ? Math.round(y.n * p.kg / 1000) : y.n * p.pc; }
+  return { items: out, goods: out.reduce((a, y) => a + y.price, 0), ...(out.length === 1 ? { mode: out[0].mode, n: out[0].n } : { mode: "mix", n: 0 }) };
+};
+// Product photos, already made small by the admin page. The name is a fingerprint of the picture itself.
+export const PHOTO = /^[0-9a-f]{24}$/;
+const kind = (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? "image/jpeg" : "";
+export const savePhoto = async (data) => { if (typeof data !== "string" || data.length > 1400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null; const b = Buffer.from(data, "base64"); if (!kind(b)) return null; const id = createHash("sha256").update(b).digest("hex").slice(0, 24); await store("photos").set(id, new Blob([b])); return id; };
+export const getPhoto = async (id) => { const a = PHOTO.test(id) && await store("photos").get(id, { type: "arrayBuffer" }); if (!a) return null; const b = Buffer.from(a); return { b, type: kind(b) }; };
 // Messages from the contact form
 export const ENQ = /^\d{13}-[0-9a-f]{8}$/;
 const enqBlobs = async () => (await store("enquiries").list()).blobs.filter((b) => ENQ.test(b.key)).sort((a, b) => b.key.localeCompare(a.key));
@@ -72,7 +91,7 @@ export const listOrders = async (from) => {
 // Changes whenever any order from this day on is added or changed. Reads the list only, not the orders.
 export const ordersMark = async (from) => { const [o, e] = await Promise.all([store("orders").list(), enqBlobs()]); return createHash("sha256").update([...o.blobs.filter((b) => KEY.test(b.key) && b.key >= from), ...e].map((b) => b.key + b.etag).sort().join("|")).digest("hex").slice(0, 24); };
 // Sales history for the analysis page. Each month keeps a short copy of its orders, and only orders that changed are read again.
-const brief = (o) => { const at = new Date((o.created + 19800) * 1000).toISOString(); return { key: o.key, ref: o.ref, day: at.slice(0, 10), hour: +at.slice(11, 13), created: o.created, date: o.date, mode: o.mode, n: o.n, peda: o.peda, fee: o.fee, km: o.km, total: o.total, name: o.name, phone: o.phone, status: o.status, src: o.source === "shop" ? "shop" : "web", paid: o.paid?.method || null, open: o.pay === "online" && !o.paid }; };
+const brief = (o) => { const at = new Date((o.created + 19800) * 1000).toISOString(); return { key: o.key, ref: o.ref, day: at.slice(0, 10), hour: +at.slice(11, 13), created: o.created, date: o.date, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, total: o.total, name: o.name, phone: o.phone, status: o.status, src: o.source === "shop" ? "shop" : "web", paid: o.paid?.method || null, open: o.pay === "online" && !o.paid }; };
 export const history = async (from) => {
   const months = {}, rows = [];
   for (const b of (await store("orders").list()).blobs) if (KEY.test(b.key) && b.key.slice(0, 7) >= from.slice(0, 7)) (months[b.key.slice(0, 7)] ??= []).push(b);

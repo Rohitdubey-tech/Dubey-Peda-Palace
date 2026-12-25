@@ -12,9 +12,13 @@ globalThis.REPORT = (() => {
     const a = name === "custom" ? from : add(today, { today: 0, week: -6, days30: -29 }[name]), b = name === "custom" ? to : today;
     return { from: a, to: b, was: { from: add(a, -gap(a, b) - 1), to: add(a, -1) } };
   };
+  // What was in an order. Orders from before there were several products have no list: they are all peda.
+  const parts = (o) => o.items?.length ? o.items : [{ id: "peda", name: { hi: "पेड़ा", en: "Peda" }, mode: o.mode, n: o.n, price: o.peda }], amount = (l, m) => sum(l, (o) => sum(parts(o).filter((x) => x.mode === m), (x) => x.n));
+  // One row for each product, or each product and pack: how many orders, how much, and the money without delivery
+  const items = (l, key) => { const m = new Map(); live(l).forEach((o) => { const seen = new Set(); parts(o).forEach((x) => { const k = key(x), y = m.get(k) || { k, id: x.id, name: x.name, mode: x.mode, n: x.n, orders: 0, sales: 0, grams: 0, pieces: 0 }; if (!seen.has(k)) y.orders++; seen.add(k); y.name = x.name; y.sales += x.price; if (x.mode === "kg") y.grams += x.n; else y.pieces += x.n; m.set(k, y); }); }); return [...m.values()].sort((a, b) => b.sales - a.sales); };
   const totals = (l) => {
     const ok = live(l), off = l.filter((o) => o.status === "cancelled"), sales = sum(ok, (o) => o.total), got = sum(ok, (o) => o.paid ? o.total : 0);
-    return { orders: ok.length, cancelled: off.length, refund: sum(off, (o) => o.paid && o.src !== "shop" ? o.total : 0), grams: sum(ok, (o) => o.mode === "kg" ? o.n : 0), pieces: sum(ok, (o) => o.mode === "pc" ? o.n : 0), sales, got, due: sales - got, fee: sum(ok, (o) => o.fee), average: ok.length ? Math.round(sales / ok.length) : 0 };
+    return { orders: ok.length, cancelled: off.length, refund: sum(off, (o) => o.paid && o.src !== "shop" ? o.total : 0), grams: amount(ok, "kg"), pieces: amount(ok, "pc"), sales, got, due: sales - got, fee: sum(ok, (o) => o.fee), average: ok.length ? Math.round(sales / ok.length) : 0 };
   };
   // Days up to a month, then weeks, then months. Empty days stay in as zero.
   const overTime = (l, from, to) => {
@@ -38,5 +42,5 @@ globalThis.REPORT = (() => {
   };
   const hours = (l) => HOURS.map(([a, b]) => ({ a, b, orders: live(l).filter((o) => o.hour >= a && o.hour < b).length }));
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-  return { add, gap, range, within, live, totals, overTime, weekdays, hours, count, people, csv: (rows) => "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n") };
+  return { add, gap, range, within, live, totals, overTime, weekdays, hours, count, people, parts, amount, items, csv: (rows) => "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n") };
 })();

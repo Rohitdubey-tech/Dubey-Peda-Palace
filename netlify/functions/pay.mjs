@@ -3,24 +3,24 @@
 // /api/pay/status: the customer's own bill, opened with the secret token made for that order.
 // /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from the shop's saved settings, never from the browser.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
 
-const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
+const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
 const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
 const start = async (b, ip) => {
   const S = await shop();
-  const kg = b.mode === "kg", n = b.n, z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
-  const [lo, hi] = kg ? [S.minGrams, S.maxKg * 1000] : [S.minPieces, S.maxPieces];
+  const z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
   const realDate = /^\d{4}-\d\d-\d\d$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
-  if (!["kg", "pc"].includes(b.mode) || !["online", "upi", "card", "cash"].includes(b.pay) || !Number.isInteger(n) || n < lo || n > hi || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
+  if (!["online", "upi", "card", "cash"].includes(b.pay) || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
   if (!S.open) return json(409, { error: "closed" });
   if (online && !razorOn()) return json(503, { error: "off" });
-  const peda = kg ? Math.round(n * S.pricePerKg / 1000) : n * S.pricePerPiece, fee = z ? z.charge : 0;
+  const { error, items, goods: peda, mode, n } = basket(S, b); if (error) return json(error === "stock" ? 409 : 400, { error });
+  const fee = z ? z.charge : 0;
   // The customer saw an older price: show them the new one before saving anything
   if (b.total !== undefined && b.total !== peda + fee) return json(409, { error: "price" });
   if (await tooMany("order", ip, 15, 60)) return json(429, { error: "slow" });
-  const o = await addOrder({ mode: b.mode, n, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
+  const o = await addOrder({ mode, n, items, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
   if (!online) return json(200, { status: "placed", bill: view(o), key: o.key, token: o.token });
   const r = await razorpay("/orders", { amount: o.total * 100, currency: "INR", receipt: o.ref, notes: { key: o.key, name, phone } });
   await changeOrder(o.key, (x) => ({ ...x, razorpay: r.id }));
