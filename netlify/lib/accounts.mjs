@@ -2,13 +2,13 @@
 // An account shows only orders placed while logged in, or orders this phone already held the secret token for. A phone number alone never opens anything.
 import { createHash, createPublicKey, randomBytes, randomInt, scrypt, timingSafeEqual, verify } from "node:crypto";
 import { promisify } from "node:util";
-import { store, getOrder, KEY, S } from "./core.mjs";
+import { store, getOrder, KEY, S, RULES } from "./core.mjs";
 const run = promisify(scrypt), sha = (x) => createHash("sha256").update(x).digest("hex"), same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const DAYS = 90, MAXORDERS = 50, box = () => store("accounts"), names = () => store("logins"), nameKey = (kind, v) => sha(`peda-${kind}:${v}`);
-export const mobile = (p) => typeof p === "string" && /^[6-9]\d{9}$/.test(p);
-export const cleanEmail = (e) => { const x = typeof e === "string" ? e.trim().toLowerCase() : ""; return x.length <= 120 && /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(x) ? x : ""; };
-const EASY = /^(.)\1+$|^(password|qwerty|admin|dubey|peda|abcd)\W*\d*$|^0?1234567\d*$|^9?87654321\d*$/i;
-export const goodPassword = (w, a) => typeof w === "string" && w.length >= 8 && w.length <= 72 && !EASY.test(w) && !(a.phone && w.includes(a.phone)) && w.toLowerCase() !== a.email;
+export const mobile = (p) => RULES.ok("phone", p);
+// Google has already checked its own emails, so only the shape matters here. Typing mistakes are caught when someone registers.
+export const cleanEmail = (e) => { const x = typeof e === "string" ? RULES.clean.email(e) : ""; return ["", "typo"].includes(RULES.wrong("email", x)) ? x : ""; };
+export const goodPassword = (w, a) => RULES.ok("password", w, a);
 const hash = async (w, salt) => (await run(w.normalize("NFKC"), salt, 64)).toString("hex");
 const secret = async (w) => { const salt = randomBytes(16).toString("hex"); return { salt, hash: await hash(w, salt) }; };
 const get = (id) => box().get(id, { type: "json" });

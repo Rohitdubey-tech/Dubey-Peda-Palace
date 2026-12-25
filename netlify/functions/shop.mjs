@@ -1,6 +1,6 @@
 // Public. GET /api/shop: prices, delivery, contact details and text for the website. POST /api/shop/enquiry: the contact form.
 import { randomBytes } from "node:crypto";
-import { shop, json, text, addEnquiry, getPhoto, tooMany } from "../lib/core.mjs";
+import { shop, json, text, addEnquiry, getPhoto, tooMany, RULES } from "../lib/core.mjs";
 export default async (req, context) => {
   try {
     const path = new URL(req.url).pathname;
@@ -12,7 +12,7 @@ export default async (req, context) => {
     }
     if (req.method !== "POST") return json(405, { error: "method" });
     const b = await req.json().catch(() => null), name = text(b?.name, 60), phone = text(b?.phone, 10), message = typeof b?.message === "string" ? b.message.replace(/\r/g, "").trim().slice(0, 1000) : "";
-    if (!name || !/^[6-9]\d{9}$/.test(phone) || !message) return json(400, { error: "invalid" });
+    if (!RULES.ok("name", name) || !RULES.ok("phone", phone) || !RULES.ok("message", message)) return json(400, { error: "invalid" });
     if (await tooMany("enquiry", context?.ip, 6, 60)) return json(429, { error: "slow" });
     await addEnquiry(Date.now() + "-" + randomBytes(4).toString("hex"), { name, phone, message, done: false, at: Math.floor(Date.now() / 1000) });
     return json(200, { saved: true });

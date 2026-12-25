@@ -3,7 +3,7 @@
 // /api/pay/status: the customer's own bill, opened with the secret token made for that order.
 // /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from the shop's saved settings, never from the browser.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, KEY } from "../lib/core.mjs";
+import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, isPicture, saveProof, RULES, KEY } from "../lib/core.mjs";
 import { link } from "../lib/accounts.mjs";
 import { pushKey, goodEndpoint } from "../lib/push.mjs";
 
@@ -15,10 +15,10 @@ const start = async (b, ip, req) => {
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
   // Landmark and PIN code join the address, so every bill and screen shows them. The map location is kept only with this order.
   const near = z ? text(b.near, 80) : "", pin = z ? text(b.pin, 6) : "", p = z && b.at && typeof b.at === "object" ? b.at : null, at = p && { lat: p.lat, lng: p.lng, acc: p.acc };
-  if ((z && (!near || !/^[1-9]\d{5}$/.test(pin))) || (at && !(Number.isFinite(at.lat) && at.lat > 6 && at.lat < 38 && Number.isFinite(at.lng) && at.lng > 68 && at.lng < 98 && Number.isInteger(at.acc) && at.acc >= 0 && at.acc < 1e5))) return json(400, { error: "invalid" });
+  if ((z && !(RULES.ok("near", near) && RULES.ok("pin", pin))) || (at && !(Number.isFinite(at.lat) && at.lat > 6 && at.lat < 38 && Number.isFinite(at.lng) && at.lng > 68 && at.lng < 98 && Number.isInteger(at.acc) && at.acc >= 0 && at.acc < 1e5))) return json(400, { error: "invalid" });
   const full = z ? [addr, b.lang === "en" ? `Near: ${near}` : `पास में: ${near}`, `PIN ${pin}`].join(", ") : "";
   const realDate = /^\d{4}-\d\d-\d\d$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
-  if (!["online", "upi", "card", "cash"].includes(b.pay) || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
+  if (!["online", "upi", "card", "cash"].includes(b.pay) || z === undefined || !RULES.ok("name", name) || !RULES.ok("phone", phone) || (z && !RULES.ok("addr", addr)) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
   if (!S.open) return json(409, { error: "closed" });
   if (online && !razorOn()) return json(503, { error: "off" });
   const { error, items, goods: peda, mode, n } = basket(S, b); if (error) return json(error === "stock" ? 409 : 400, { error });
@@ -35,7 +35,7 @@ const start = async (b, ip, req) => {
 };
 const own = async (b, claim, ip) => {
   const key = text(b.key, 40), token = text(b.token, 48), utr = text(b.utr, 20);
-  if (!KEY.test(key) || (claim && utr && !/^\d{12}$/.test(utr)) || (claim && b.proof && !isPicture(b.proof))) return json(400, { error: "invalid" });
+  if (!KEY.test(key) || (claim && !RULES.ok("utr", utr)) || (claim && b.proof && !isPicture(b.proof))) return json(400, { error: "invalid" });
   let o = await getOrder(key); if (!mine(o, token)) return json(404, { error: "missing" });
   if (claim) {
     if (await tooMany("claim", ip, 30, 60)) return json(429, { error: "slow" });

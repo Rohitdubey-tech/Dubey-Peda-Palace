@@ -2,7 +2,8 @@
 import { createHash, createHmac } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import "../../Website/config.js";
-export const S = globalThis.SHOP;
+import "../../Website/rules.js";
+export const S = globalThis.SHOP, RULES = globalThis.RULES;
 export const env = (k) => process.env[k] || "";
 export const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 export const text = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
