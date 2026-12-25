@@ -16,13 +16,13 @@ globalThis.SHOP = {
   payment: {
     // In the sample version, keep upiId and upiNumber empty: customers can then choose cash only.
     online: false,                       // leave false for direct UPI. true = Razorpay, with fees. Needs saveOrders and the Razorpay keys in Netlify.
-    upiId: "",                           // the UPI ID that receives payments, e.g. "name@bank". Makes the QR code and Pay button.
-    upiName: "",                         // account name shown in the customer's UPI app
-    upiNumber: "",                       // 10-digit mobile number that receives payments
+    upiId: "6203435445@ybl",                           // the UPI ID that receives payments, e.g. "name@bank". Makes the QR code and Pay button.
+    upiName: "Rohit Kumar Dubey",                         // account name shown in the customer's UPI app
+    upiNumber: "6203435445",                       // 10-digit mobile number that receives payments
     cardLink: "",                        // only for cards: payment page from Razorpay or similar, starting with https://
     cash: true                           // cash at the shop or on delivery
   },
-  preview: true,                         // shows "sample website, orders are not real". Set to false when the shop opens for real orders.
+  preview: false,                        // shows "sample website, orders are not real". Set to false when the shop opens for real orders.
   draft: false,                          // shows "still to add" notes; set to false before going live
   closesAt: 21,                          // after 9 PM, the earliest order date is tomorrow
   hours: { hi: "सुबह 7 बजे से रात 9 बजे तक", en: "7 AM to 9 PM" },
