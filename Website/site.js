@@ -5,16 +5,16 @@ window.SITE = (() => {
   let lang = new URLSearchParams(location.search).get("lang") || store.get("peda-site-lang"); if (lang !== "en") lang = "hi"; store.set("peda-site-lang", lang);
   const ic = (n, c = "") => `<svg class="ic ${c}" aria-hidden="true"><use href="icons.svg#${n}"/></svg>`;
   const T = {
-    hi: { gone: "ख़त्म", kg: "किलो", g: "ग्राम", pc: "पीस", ask: "नमस्ते! मुझे पेड़े के बारे में कुछ पूछना है।", call: "कॉल", free: "मुफ़्त", pickup: "दुकान से लेंगे", home: "होम डिलीवरी", cart: (n) => `कार्ट, ${n} पैक`, menu: "मेन्यू", closed: "अभी वेबसाइट से ऑर्डर बंद हैं। दुकान पर कॉल कीजिए।" },
-    en: { gone: "Out of stock", kg: "kg", g: "g", pc: "pieces", ask: "Namaste! I have a question about your peda.", call: "Call", free: "Free", pickup: "Pick up from the shop", home: "Home delivery", cart: (n) => `Cart, ${n} ${n === 1 ? "pack" : "packs"}`, menu: "Menu", closed: "Online orders are closed right now. Please call the shop." }
+    hi: { gone: "ख़त्म", kg: "किलो", g: "ग्राम", pc: "पीस", ask: "नमस्ते! मुझे पेड़े के बारे में कुछ पूछना है।", call: "कॉल", free: "मुफ़्त", pickup: "दुकान से लेंगे", home: "होम डिलीवरी", cart: (n) => `कार्ट, ${n} पैक`, menu: "मेन्यू", login: "लॉग इन", mine: "मेरा अकाउंट", closed: "अभी वेबसाइट से ऑर्डर बंद हैं। दुकान पर कॉल कीजिए।" },
+    en: { gone: "Out of stock", kg: "kg", g: "g", pc: "pieces", ask: "Namaste! I have a question about your peda.", call: "Call", free: "Free", pickup: "Pick up from the shop", home: "Home delivery", cart: (n) => `Cart, ${n} ${n === 1 ? "pack" : "packs"}`, menu: "Menu", login: "Log in", mine: "My account", closed: "Online orders are closed right now. Please call the shop." }
   };
   const t = () => T[lang], rupee = (n) => "₹" + n.toLocaleString("en-IN"), num = (n) => n.toLocaleString("en-IN");
   const NAV = [["home", "./", "होम", "Home"], ["peda", "peda.html", "मिठाई", "Our Sweets"], ["about", "about.html", "हमारे बारे में", "About Us"], ["bulk", "bulk.html", "बड़े ऑर्डर", "Bulk Orders"], ["contact", "contact.html", "संपर्क", "Contact"]];
   const link = ([k, h, hi, en]) => `<a href="${h}"${k === here ? ' aria-current="page"' : ""} data-en="${en}">${hi}</a>`;
   const logo = `${ic("logo", "logo")}<span data-en="Dubey Peda Palace">दुबे पेड़ा पैलेश</span>`;
-  document.currentScript.insertAdjacentHTML("beforebegin", `<div class="strip"><p data-x="notice"></p></div><p class="closed" id="closed" hidden></p>
-<header class="head"><div class="wrap"><a class="logo-a" href="./">${logo}</a><nav id="nav">${NAV.map(link).join("")}</nav>
-<div class="tools"><button id="lang" type="button"></button><a class="cart-a" href="cart.html" id="cart-a">${ic("shopping-cart")}<b id="cart-n"></b></a><a class="btn dark order-a" href="peda.html" data-en="Order now">ऑर्डर कीजिए</a><button id="menu" type="button" aria-expanded="false" aria-controls="nav">${ic("menu")}</button></div></div></header>`);
+  document.currentScript.insertAdjacentHTML("beforebegin", `<aside class="strip" aria-label="Notice"><p data-x="notice"></p></aside><p class="closed" id="closed" hidden></p>
+<header class="head"><div class="wrap"><a class="logo-a" href="./">${logo}</a><nav id="nav">${NAV.map(link).join("")}<a class="nav-me" href="account.html" data-me></a></nav>
+<div class="tools"><button id="lang" type="button"></button><a class="cart-a me-a" href="account.html" data-me-i>${ic("user")}</a><a class="cart-a" href="cart.html" id="cart-a">${ic("shopping-cart")}<b id="cart-n"></b></a><a class="btn dark order-a" href="peda.html" data-en="Order now">ऑर्डर कीजिए</a><button id="menu" type="button" aria-expanded="false" aria-controls="nav">${ic("menu")}</button></div></div></header>`);
 
   // Money and amounts. n = grams when mode is "kg", number of pieces when mode is "pc"
   const products = () => C.products.filter((p) => !p.hidden), product = (id) => products().find((p) => p.id === id), star = () => products().find((p) => !p.out) || products()[0];
@@ -57,6 +57,7 @@ window.SITE = (() => {
     document.querySelectorAll("[data-wa]").forEach((e) => { e.href = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(t().ask)}`; });
     document.querySelectorAll("[data-far]").forEach((e) => { const z = C.delivery.at(-1); e.hidden = !z; if (z) e.textContent = lang === "hi" ? `${z.km} किमी तक होम डिलीवरी` : `Home delivery up to ${z.km} km`; });
     $("lang").textContent = lang === "hi" ? "English" : "हिन्दी"; $("lang").lang = lang === "hi" ? "en" : "hi"; $("menu").setAttribute("aria-label", t().menu);
+    const who = store.get("peda-in") ? t().mine : t().login; document.querySelectorAll("[data-me]").forEach((e) => { e.textContent = who; if (here === "account") e.setAttribute("aria-current", "page"); }); document.querySelectorAll("[data-me-i]").forEach((e) => { e.setAttribute("aria-label", who); e.title = who; });
     const n = packs(); $("cart-n").textContent = n || ""; $("cart-a").setAttribute("aria-label", t().cart(n));
     $("closed").hidden = C.open; $("closed").textContent = t().closed; if ($("fssai")) $("fssai").textContent = C.fssai ? "FSSAI: " + C.fssai : "";
   };
@@ -67,9 +68,9 @@ window.SITE = (() => {
   addEventListener("storage", (e) => { if (e.key === "peda-cart") { const c = store.get("peda-cart"); if (good(c)) { cart = c; tell(); } } });
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-i]").forEach((e) => { e.innerHTML = ic(e.dataset.i); });
-    document.querySelector("main").insertAdjacentHTML("afterend", `<footer class="foot"><div class="wrap"><div><a class="logo-a" href="./">${logo}</a><p data-place></p><p data-hours></p><p id="fssai"></p></div><nav>${NAV.map(link).join("")}<a href="checkout.html#mine" data-en="My orders">मेरे ऑर्डर</a><a href="privacy.html" data-en="Your details and privacy">आपकी जानकारी और गोपनीयता</a></nav><div class="calls" data-calls></div></div><p class="wrap end"><span data-en="The peda pictures are illustrations.">पेड़े की तस्वीरें सांकेतिक हैं।</span> <span data-en="Website by">वेबसाइट:</span> <a href="https://instagram.com/dubexa.digital">Dubexa</a></p></footer>
-<a class="chat" data-wa target="_blank" rel="noopener">${ic("whatsapp")}<span data-en="Chat on WhatsApp">WhatsApp पर बात करें</span></a>`);
+    document.querySelector("main").insertAdjacentHTML("afterend", `<footer class="foot"><div class="wrap"><div><a class="logo-a" href="./">${logo}</a><p data-place></p><p data-hours></p><p id="fssai"></p></div><nav>${NAV.map(link).join("")}<a href="account.html" data-me></a><a href="privacy.html" data-en="Your details and privacy">आपकी जानकारी और गोपनीयता</a></nav><div class="calls" data-calls></div></div><p class="wrap end"><span data-en="The peda pictures are illustrations.">पेड़े की तस्वीरें सांकेतिक हैं।</span> <span data-en="Website by">वेबसाइट:</span> <a href="https://instagram.com/dubexa.digital">Dubexa</a></p></footer>
+<aside aria-label="WhatsApp"><a class="chat" data-wa target="_blank" rel="noopener">${ic("whatsapp")}<span data-en="Chat on WhatsApp">WhatsApp पर बात करें</span></a></aside>`);
     chrome(); load();
   });
-  return { products, product, star, photo, line, trouble, from, ic, rupee, num, cost, label, limits, say, load, add, t, store, get lang() { return lang; }, get cart() { return cart; }, total, packs, set: (i, q) => { cart[i].q = q; keep(); }, clear: () => { cart = []; keep(); }, on: (f) => { subs.push(f); f(); } };
+  return { inside: (on) => { store.set("peda-in", on ? 1 : 0); chrome(); }, products, product, star, photo, line, trouble, from, ic, rupee, num, cost, label, limits, say, load, add, t, store, get lang() { return lang; }, get cart() { return cart; }, total, packs, set: (i, q) => { cart[i].q = q; keep(); }, clear: () => { cart = []; keep(); }, on: (f) => { subs.push(f); f(); } };
 })();

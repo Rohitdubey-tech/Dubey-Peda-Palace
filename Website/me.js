@@ -1,14 +1,14 @@
-// Remembers a returning customer, only on their own phone and only if they tick the box.
+// Remembers a returning customer: from their account if they are logged in, otherwise only on their own phone and only if they tick the box.
 // Each past order is opened with its own secret token, so nobody can look up another person's orders.
 window.ME = (() => {
   const C = window.SHOP, $ = (id) => document.getElementById(id), KEY = "peda-me", MAX = 20, YEAR = 365 * 864e5;
   const T = {
-    hi: { hello: (n) => `नमस्ते, ${n}`, list: (n) => `मेरे ऑर्डर (${n})`, again: "फिर से ऑर्डर", see: "बिल देखिए", forget: "मेरी जानकारी हटाइए", saved: "आपकी जानकारी इस फ़ोन पर सेव है।", sure: "इस फ़ोन से आपका नाम, नंबर, पता और ऑर्डर की सूची हट जाएगी। दुकान के पास आपके ऑर्डर रहेंगे। हटाएँ?", paid: "पेमेंट मिल गया", due: "पेमेंट बाकी है", check: "पेमेंट जाँची जा रही है", off: "रद्द", load: "देखा जा रहा है…", net: "अभी नहीं खुला। इंटरनेट देखकर फिर कोशिश कीजिए।", gone: "यह ऑर्डर अब उपलब्ध नहीं है।" },
-    en: { hello: (n) => `Namaste, ${n}`, list: (n) => `My orders (${n})`, again: "Order again", see: "See bill", forget: "Forget me", saved: "Your details are saved on this phone.", sure: "Your name, number, address and order list will be removed from this phone. The shop still keeps your orders. Remove them?", paid: "Payment received", due: "Payment due", check: "Payment being checked", off: "Cancelled", load: "Checking…", net: "This did not open. Check the internet and try again.", gone: "This order is no longer available." }
+    hi: { hello: (n) => `नमस्ते, ${n}`, list: (n) => `मेरे ऑर्डर (${n})`, again: "फिर से ऑर्डर", see: "बिल देखिए", forget: "मेरी जानकारी हटाइए", acct: "मेरा अकाउंट", inside: "आप लॉग इन हैं। यह ऑर्डर आपके अकाउंट में सेव होगा।", saved: "आपकी जानकारी इस फ़ोन पर सेव है।", sure: "इस फ़ोन से आपका नाम, नंबर, पता और ऑर्डर की सूची हट जाएगी। दुकान के पास आपके ऑर्डर रहेंगे। हटाएँ?", paid: "पेमेंट मिल गया", due: "पेमेंट बाकी है", check: "पेमेंट जाँची जा रही है", off: "रद्द", load: "देखा जा रहा है…", net: "अभी नहीं खुला। इंटरनेट देखकर फिर कोशिश कीजिए।", gone: "यह ऑर्डर अब उपलब्ध नहीं है।" },
+    en: { hello: (n) => `Namaste, ${n}`, list: (n) => `My orders (${n})`, again: "Order again", see: "See bill", forget: "Forget me", acct: "My account", inside: "You are logged in. This order will be saved in your account.", saved: "Your details are saved on this phone.", sure: "Your name, number, address and order list will be removed from this phone. The shop still keeps your orders. Remove them?", paid: "Payment received", due: "Payment due", check: "Payment being checked", off: "Cancelled", load: "Checking…", net: "This did not open. Check the internet and try again.", gone: "This order is no longer available." }
   };
   let lang = "hi", me = null, app = null, live = {}, opened = false, note = "";
   const t = () => T[lang], rupee = (n) => "₹" + n.toLocaleString("en-IN");
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); return true; } catch { return false; } };
+  const save = () => { if (me?.acct) return true; try { localStorage.setItem(KEY, JSON.stringify(me)); return true; } catch { return false; } };
   const read = () => {
     try {
       const m = JSON.parse(localStorage.getItem(KEY));
@@ -21,11 +21,11 @@ window.ME = (() => {
   const drop = (o) => { me.orders = me.orders.filter((x) => x.key !== o.key); save(); };
   const label = (b) => b.cancelled ? t().off : b.paid ? t().paid : b.claim ? t().check : t().due;
   const draw = () => {
-    const box = $("mine"); box.hidden = !me; $("keep-f").hidden = !!me || !C.saveOrders; if (!me) return;
+    const box = $("mine"); box.hidden = !me; $("keep-f").hidden = !!me || !C.saveOrders; $("join-f").hidden = !!me?.acct || !C.saveOrders; if (!me) return;
     const add = (to, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; to.append(e); return e; };
     const button = (to, text, cls, fn) => { const b = add(to, "button", text, cls); b.type = "button"; b.onclick = fn; return b; };
     box.textContent = ""; const h = add(box, "div", "", "mine-h"), l = add(h, "div");
-    add(l, "h2", t().hello(me.name)); add(l, "p", t().saved); button(h, t().forget, "forget", forget);
+    add(l, "h2", t().hello(me.name)); add(l, "p", me.acct ? t().inside : t().saved); if (me.acct) { const a = add(h, "a", t().acct, "forget"); a.href = "account.html"; } else button(h, t().forget, "forget", forget);
     if (!me.orders.length) return;
     const d = add(box, "details"); d.open = opened; add(d, "summary", t().list(me.orders.length));
     d.ontoggle = () => { if (d.open && !opened) { opened = true; check(); } else opened = d.open; };
@@ -57,6 +57,7 @@ window.ME = (() => {
   };
   // Called after an order is saved by the shop
   const add = (order, r) => {
+    if (me?.acct) { me.orders = [{ key: r.key, token: r.token, ...r.bill, zone: order.zone }, ...me.orders].slice(0, MAX); return draw(); }
     if (!me && !$("keep").checked) return;
     const old = me?.orders || [], b = r.bill;
     me = { name: order.name, phone: order.phone, addr: order.addr || me?.addr || "", zone: order.zone, at: Date.now(), orders: [{ key: r.key, token: r.token, ref: b.ref, date: b.date, mode: b.mode, n: b.n, items: b.items, total: b.total, zone: order.zone }, ...old].slice(0, MAX) };
@@ -64,5 +65,13 @@ window.ME = (() => {
   };
   // Keeps the list in step with the bill on the page
   const update = (b) => { const k = `${b.date}/${b.ref}`; if (!me || !me.orders.some((o) => o.key === k) || (live[k] && live[k] !== "load" && label(live[k]) === label(b))) return; live[k] = b; draw(); };
-  return { add, update, start: (a) => { app = a; me = C.saveOrders ? read() : null; if (me) app.fill(me); draw(); }, lang: (l) => { lang = l; note = ""; if (app) draw(); } };
+  // Someone who is logged in sees their account instead of what this phone remembers
+  const account = async () => {
+    try {
+      const r = await fetch("/api/me/get", { cache: "no-store", signal: AbortSignal.timeout(8000) }); if (!r.ok) return; const d = await r.json(); window.SITE.inside(!!d.me); if (!d.me) return;
+      const typed = $("name").value && $("name").value !== me?.name, zone = (b) => C.delivery.findIndex((z) => z.km === b.km) + 1;
+      me = { acct: true, name: d.me.name, phone: d.me.tel, addr: d.me.addr, zone: d.me.zone, orders: d.orders.slice(0, MAX).map((o) => ({ key: o.key, token: o.token, ...o.bill, zone: zone(o.bill) })) }; live = {}; if (!typed) app.fill(me); draw();
+    } catch { /* checkout works without it */ }
+  };
+  return { add, update, start: (a) => { app = a; me = C.saveOrders ? read() : null; if (me) app.fill(me); draw(); if (C.saveOrders) account(); }, lang: (l) => { lang = l; note = ""; if (app) draw(); } };
 })();

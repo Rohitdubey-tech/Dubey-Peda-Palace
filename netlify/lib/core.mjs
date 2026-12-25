@@ -17,7 +17,7 @@ export const razorpay = async (path, body) => {
   if (!r.ok) throw new Error("Razorpay " + path.split("/")[1] + " " + r.status);
   return r.json();
 };
-const store = (name) => getStore({ name, consistency: "strong" });
+export const store = (name) => getStore({ name, consistency: "strong" });
 // Prices, delivery, contact details and website text saved in admin. Anything not saved there comes from config.js.
 export const saved = async () => (await store("settings").get("shop", { type: "json" })) || {};
 export const shop = async () => { const x = await saved(); return { ...S, ...x, content: { ...S.content, ...x.content } }; };

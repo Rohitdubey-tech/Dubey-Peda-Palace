@@ -1,6 +1,7 @@
 // Shop side: everything except login needs a signed session cookie.
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { shop, saveShop, basket, savePhoto, PHOTO, listEnquiries, changeEnquiry, dropEnquiry, ENQ, getOrder, env, json, text, indiaDay, addSale, addPasted, razorOn, razorpay, listOrders, history, ordersMark, forget, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { makeCode, removeByPhone } from "../lib/accounts.mjs";
 
 const safe = ({ token, ...o }) => o, HOURS = 12, same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 // Changing the password signs everyone out, because the session key is made from it
@@ -92,7 +93,8 @@ export default async (req, context) => {
       const exp = Date.now() + HOURS * 36e5; return json(200, {}, cookie(exp + "." + sign(exp), HOURS * 3600));
     }
     if (!signedIn(req)) return json(401, { error: "login" });
-    if (what === "forget") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const r = await forget(b.phone); return json(r.missing ? 404 : r.busy ? 409 : 200, r); }
+    if (what === "forget") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const r = await forget(b.phone); if (!r.busy && await removeByPhone(b.phone) && r.missing) return json(200, { count: 0 }); return json(r.missing ? 404 : r.busy ? 409 : 200, r); }
+    if (what === "code") { if (!/^[6-9]\d{9}$/.test(b.phone)) return json(400, { error: "invalid" }); const code = await makeCode(b.phone); return code ? json(200, { code }) : json(404, { error: "missing" }); }
     if (what === "sale") return await sale(b);
     if (what === "settings") { if (!Object.hasOwn(PARTS, b.part) || !b.data || typeof b.data !== "object" || !await saveShop((s) => PARTS[b.part](b.data, s))) return json(400, { error: "invalid" }); return json(200, { shop: forAdmin(await shop()) }); }
     if (what === "photo") { const id = await savePhoto(b.data); return id ? json(200, { id }) : json(400, { error: "invalid" }); }
@@ -112,4 +114,4 @@ export default async (req, context) => {
     return !o ? json(404, { error: "missing" }) : json(ok ? 200 : 409, { order: safe(o) });
   } catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
-export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry", "/api/admin/photo"] };
+export const config = { path: ["/api/admin/login", "/api/admin/logout", "/api/admin/orders", "/api/admin/report", "/api/admin/check", "/api/admin/sale", "/api/admin/forget", "/api/admin/update", "/api/admin/settings", "/api/admin/order", "/api/admin/enquiry", "/api/admin/photo", "/api/admin/code"] };

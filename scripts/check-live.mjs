@@ -11,6 +11,8 @@ no(P.online, "payment.online should be false for direct UPI.");
 no(pw.length < 12, "Add ADMIN_PASSWORD (12 or more characters) in Netlify > Project configuration > Environment variables.");
 no(/demo-password/i.test(pw) || S.phones.some((x) => pw.includes(x)) || /^(.)\1+$/.test(pw), "Choose a different ADMIN_PASSWORD. This one is easy to guess.");
 no(!existsSync(new URL("../Website/privacy.html", import.meta.url)), "privacy.html is missing.");
+no(S.googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(S.googleClientId), "googleClientId in config.js should end in .apps.googleusercontent.com.");
+if (!S.googleClientId) note.push("No Google client ID yet, so the Google button is hidden.");
 const hidden = /name="robots" content="noindex"/.test(read("Website/index.html"));
 if (!S.fssai) note.push("No FSSAI number in config.js yet.");
 if (!S.photos.length) note.push("No real peda photos yet.");

@@ -20,6 +20,7 @@ globalThis.SHOP = {
     cardLink: "",                        // only for cards: payment page from Razorpay or similar, starting with https://
     cash: true                           // cash at the shop or on delivery
   },
+  googleClientId: "",                    // from Google Cloud, ends in .apps.googleusercontent.com. Empty = no Google button. Not secret. Never put a client secret here.
   closesAt: 21,                          // after 9 PM, the earliest order date is tomorrow
   hours: { hi: "सुबह 7 बजे से रात 9 बजे तक", en: "7 AM to 9 PM" },
   place: { hi: "सलेमपुर बाज़ार, बस स्टैंड और नीरज इलेक्ट्रॉनिक्स के पास, आरा, भोजपुर, बिहार", en: "Salempur Bazar, near the bus stand and Neeraj Electronics, Arrah, Bhojpur, Bihar" },

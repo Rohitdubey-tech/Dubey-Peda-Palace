@@ -4,10 +4,11 @@
 // /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from the shop's saved settings, never from the browser.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { shop, basket, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+import { link } from "../lib/accounts.mjs";
 
-const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
+export const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, items: o.items, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
 const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
-const start = async (b, ip) => {
+const start = async (b, ip, req) => {
   const S = await shop();
   const z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
   const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
@@ -21,6 +22,7 @@ const start = async (b, ip) => {
   if (b.total !== undefined && b.total !== peda + fee) return json(409, { error: "price" });
   if (await tooMany("order", ip, 15, 60)) return json(429, { error: "slow" });
   const o = await addOrder({ mode, n, items, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
+  await link(req, o, b.zone).catch((e) => console.error(e.message)); // the order counts even if this fails
   if (!online) return json(200, { status: "placed", bill: view(o), key: o.key, token: o.token });
   const r = await razorpay("/orders", { amount: o.total * 100, currency: "INR", receipt: o.ref, notes: { key: o.key, name, phone } });
   await changeOrder(o.key, (x) => ({ ...x, razorpay: r.id }));
@@ -52,7 +54,7 @@ export default async (req, context) => {
   if (path.endsWith("/bill") && !razorOn()) return json(503, { error: "off" });
   let body; try { body = await req.json(); } catch { return json(400, { error: "invalid" }); }
   if (!body || typeof body !== "object") return json(400, { error: "invalid" });
-  try { return await (path.endsWith("/start") ? start(body, context?.ip) : path.endsWith("/bill") ? bill(body) : own(body, path.endsWith("/claim"), context?.ip)); }
+  try { return await (path.endsWith("/start") ? start(body, context?.ip, req) : path.endsWith("/bill") ? bill(body) : own(body, path.endsWith("/claim"), context?.ip)); }
   catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
 };
 export const config = { path: ["/api/pay/start", "/api/pay/bill", "/api/pay/claim", "/api/pay/status"] };

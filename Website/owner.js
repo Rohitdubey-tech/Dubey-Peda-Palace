@@ -42,7 +42,7 @@ window.OWNER = (() => {
   const step = (max) => { const raw = Math.max(max, 4) / 4, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= raw); };
   const columns = (box, c) => {
     const s = el(box, "section", "", "wide"), top = Math.max(...c.points.map((p) => p.sales)), best = c.points.find((p) => p.sales === top), name = (p) => span(p.from, p.to);
-    el(s, "h3", t().by[c.by]); el(s, "p", `${t().best[c.by]}: ${name(best)}, ${rupee(top)}`, "note");
+    el(s, "h2", t().by[c.by]); el(s, "p", `${t().best[c.by]}: ${name(best)}, ${rupee(top)}`, "note");
     const gap = step(top), lines = Math.ceil(top / gap), high = gap * lines, f = el(s, "div", "", "plot"), y = el(f, "div", "", "y"), area = el(f, "div", "", "area"), tip = el(area, "div", "", "tip"); tip.hidden = true;
     for (let i = 0; i <= lines; i++) { const v = i * gap, at = i / lines * 100 + "%"; el(y, "span", rupee(v)).style.bottom = at; el(area, "i").style.bottom = at; }
     area.tabIndex = 0; area.setAttribute("role", "img"); area.setAttribute("aria-label", `${t().by[c.by]}. ${t().best[c.by]}: ${name(best)}, ${rupee(top)}`);
@@ -54,7 +54,7 @@ window.OWNER = (() => {
     const d = el(s, "details"); el(d, "summary", lang === "hi" ? "टेबल में देखिए" : "Show as a table"); table(d, t().tab, c.points.map((p) => [name(p), num(p.orders), rupee(p.sales)]), [1, 2]);
   };
   // One row per item: name, bar, value. Bars share a zero start.
-  const bars = (box, title, list, fmt, extra) => { const s = el(box, "section"), top = Math.max(...list.map((x) => x.v), 0); el(s, "h3", title); const u = el(s, "ul", "", "bars"); list.forEach((x) => { const li = el(u, "li"); el(li, "span", x.k); const b = el(li, "div", "", "track"); el(b, "i").style.width = top ? x.v / top * 100 + "%" : "0"; el(li, "b", fmt(x.v)); if (x.tip) li.title = x.tip; }); if (extra) el(s, "p", extra, "note"); };
+  const bars = (box, title, list, fmt, extra) => { const s = el(box, "section"), top = Math.max(...list.map((x) => x.v), 0); el(s, "h2", title); const u = el(s, "ul", "", "bars"); list.forEach((x) => { const li = el(u, "li"); el(li, "span", x.k); const b = el(li, "div", "", "track"); el(b, "i").style.width = top ? x.v / top * 100 + "%" : "0"; el(li, "b", fmt(x.v)); if (x.tip) li.title = x.tip; }); if (extra) el(s, "p", extra, "note"); };
   const analysis = (l, r, mine) => {
     const box = $("own"), s = R.totals(l); if (!l.length) return el(box, "p", t().none, "empty");
     const start = period === "all" ? l.reduce((a, o) => o.day < a ? o.day : a, r.to) : r.from, end = r.to > today ? today : r.to;
@@ -64,7 +64,7 @@ window.OWNER = (() => {
     if (s.refund) el(box, "p", t().refund(rupee(s.refund)), "note owe"); if (!s.orders) return;
     if (start < end) columns(box, R.overTime(l, start, end));
     const g = el(box, "div", "", "grid"), hi = lang === "hi", n1 = (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 1 }), by = (k) => R.count(l, k), pick = (list, k) => list.find((x) => x.k === k);
-    const ring = el(g, "section"); el(ring, "h3", hi ? "ऑर्डर कहाँ तक पहुँचे" : "Orders by status"); window.CHART.ring(ring, ["new", "accepted", "ready", "done", "cancelled"].map((k) => ({ k, name: t().st[k], v: l.filter((o) => o.status === k).length })), hi ? "रद्द मिलाकर" : "with cancelled");
+    const ring = el(g, "section"); el(ring, "h2", hi ? "ऑर्डर कहाँ तक पहुँचे" : "Orders by status"); window.CHART.ring(ring, ["new", "accepted", "ready", "done", "cancelled"].map((k) => ({ k, name: t().st[k], v: l.filter((o) => o.status === k).length })), hi ? "रद्द मिलाकर" : "with cancelled");
     if (R.gap(start, end) >= 6) bars(g, hi ? "किस दिन ज़्यादा ऑर्डर आते हैं (औसत)" : "Busiest days (average orders a day)", R.weekdays(l, start, end).map((x) => ({ k: t().wd[x.d], v: x.average, tip: t().ord(x.orders) })), n1);
     bars(g, hi ? "किस समय ऑर्डर आते हैं" : "When orders come in", R.hours(l).map((x, i) => ({ k: t().hour[i], v: x.orders })), num);
     const nm = (x) => x.name[lang] || x.name.hi, prods = R.items(l, (x) => x.id); bars(g, hi ? "कौन-सी मिठाई कितनी बिकी (डिलीवरी के बिना)" : "Sales by product (without delivery)", prods.slice(0, 10).map((x) => ({ k: nm(x), v: x.sales, tip: `${amount(x)}, ${t().ord(x.orders)}` })), rupee);
@@ -73,7 +73,7 @@ window.OWNER = (() => {
     const km = by((o) => o.km).sort((a, b) => a.k - b.k); bars(g, hi ? "दुकान से या डिलीवरी (ऑर्डर)" : "Pickup or delivery (orders)", km.map((x) => ({ k: x.k ? t().km(x.k) : t().pick, v: x.orders, tip: rupee(x.sales) })), num, s.fee ? `${t().fee}: ${rupee(s.fee)}` : "");
     const m = R.items(l, (x) => x.mode); bars(g, hi ? "किलो या पीस (डिलीवरी के बिना)" : "By kilo or by piece (without delivery)", ["kg", "pc"].map((k) => ({ k: k === "kg" ? t().kgs : t().pcs, v: pick(m, k)?.sales || 0, tip: t().ord(pick(m, k)?.orders || 0) })), rupee);
     const w = by((o) => o.src); if (!$("src").value) bars(g, hi ? "वेबसाइट या दुकान (बिक्री)" : "Website or shop (sales)", ["web", "shop"].map((k) => ({ k: t()[k], v: pick(w, k)?.sales || 0, tip: t().ord(pick(w, k)?.orders || 0) })), rupee);
-    const p = R.people(l); if (!p.all.length) return; const c = el(box, "section", "", "wide"); el(c, "h3", hi ? "सबसे अच्छे ग्राहक" : "Best customers"); el(c, "p", t().rep(p.repeat, p.all.length), "note"); table(c, t().cust, p.all.slice(0, 5).map((x) => [x.name, x.phone, num(x.orders), rupee(x.sales)]), [2, 3]);
+    const p = R.people(l); if (!p.all.length) return; const c = el(box, "section", "", "wide"); el(c, "h2", hi ? "सबसे अच्छे ग्राहक" : "Best customers"); el(c, "p", t().rep(p.repeat, p.all.length), "note"); table(c, t().cust, p.all.slice(0, 5).map((x) => [x.name, x.phone, num(x.orders), rupee(x.sales)]), [2, 3]);
   };
   const draw = () => {
     $("owner").hidden = !view; if (!view) return;
