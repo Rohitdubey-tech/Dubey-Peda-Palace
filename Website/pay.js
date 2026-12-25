@@ -19,7 +19,7 @@ window.PAY = (() => {
   const sms = (b) => `Dubey Peda Palace: Bill ${b.ref}. Peda ${b.mode === "pc" ? b.n + " pcs" : b.n < 1000 ? b.n + " g" : b.n / 1000 + " kg"} Rs ${b.peda}${b.km ? `, delivery Rs ${b.fee}` : ""}. Total Rs ${b.total}, ${b.paid ? "PAID" : "NOT PAID"}. Thank you! Help: ${C.phones[0]}`;
   const as = (l, fn) => { const old = lang; lang = l; const r = fn(); lang = old; return r; };
   const draw = () => {
-    const box = $("receipt"); box.hidden = !state; box.textContent = ""; if (!state) return;
+    const box = $("receipt"); box.hidden = !state; box.textContent = ""; if (!state) return; if (state.bill) window.ME?.update(state.bill);
     const add = (to, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; to.append(e); return e; };
     const button = (to, text, cls, fn) => { const b = add(to, "button", text, "btn " + cls); b.type = "button"; b.onclick = fn; return b; };
     if (!state.bill) {
@@ -60,7 +60,7 @@ window.PAY = (() => {
   // Orders paid in cash or directly by UPI: saved for the shop, with a bill marked as due
   const place = async (order, say, done) => {
     if (busy) return; busy = true; state = null; draw(); say(t().saving);
-    try { const r = await post("start", { ...order, lang }); say(""); remember({ key: r.key, token: r.token, at: Date.now() });
+    try { const r = await post("start", { ...order, lang }); say(""); remember({ key: r.key, token: r.token, at: Date.now() }); window.ME?.add(order, r);
       if (order.pay === "upi") done(r.bill); else { state = { bill: r.bill }; done(r.bill); show(); } } catch { say(t().noSave); }
     busy = false;
   };
@@ -91,5 +91,10 @@ window.PAY = (() => {
     if (!mine || Date.now() - mine.at > 3 * 864e5) { mine = null; try { localStorage.removeItem("peda-order"); } catch { /* private browsing */ } return; }
     try { const { bill: b } = await post("status", mine); if (busy || state) return; if (b.pay === "upi" && !b.paid && !b.claim && !b.denied && !b.cancelled) return toPay(b); state = { bill: b }; draw(); refresh(); } catch { /* the page works without it */ }
   };
-  return { start, place, claimForm, restore, bill: (b, l) => as(l, () => bill(b)), sms, qty: (b, l) => as(l, () => qty(b)), way: (m, l) => as(l, () => way(m)), lang: (l) => { lang = l; draw(); } };
+  // Opens a past order: its bill, or the payment panel if it is still waiting for a UPI payment
+  const view = (m, b, toPay) => {
+    remember(m); if (toPay && b.pay === "upi" && !b.paid && !b.claim && !b.denied && !b.cancelled) { state = null; draw(); return toPay(b); }
+    state = { bill: b }; show(); tries = 0; refresh();
+  };
+  return { start, place, view, claimForm, restore, bill: (b, l) => as(l, () => bill(b)), sms, qty: (b, l) => as(l, () => qty(b)), way: (m, l) => as(l, () => way(m)), lang: (l) => { lang = l; draw(); } };
 })();

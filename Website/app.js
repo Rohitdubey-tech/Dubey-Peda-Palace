@@ -88,7 +88,7 @@
     $("how").innerHTML = [t().pickup, ...zones.map((z, i) => t().zone(i ? zones[i - 1].km : 0, z.km, rupee(z.charge)))].map((x, i) => `<option value="${i}">${x}</option>`).join(""); $("how").value = keep;
     $("far").textContent = zones.length ? t().far(zones[zones.length - 1].km) : "";
     $("calls").innerHTML = C.phones.map((p) => `<a href="tel:+91${p}">${t().call} ${p.slice(0, 5)} ${p.slice(5)}</a>`).join("");
-    ["addr", "name", "phone", "date"].forEach((k) => mark(k)); draw(); feast(); payPanel(); window.PAY.lang(lang);
+    ["addr", "name", "phone", "date"].forEach((k) => mark(k)); draw(); feast(); payPanel(); window.PAY.lang(lang); window.ME.lang(lang);
   };
 
   document.querySelectorAll("[name=mode]").forEach((r) => { r.onchange = () => setMode(r.value, r.value === "kg" ? 1000 : 25); });
@@ -137,5 +137,14 @@
     window.open(`https://wa.me/${C.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   };
   if (C.preview) { const p = document.createElement("p"); p.className = "preview"; p.dataset.hi = p.textContent = "यह नमूना वेबसाइट है। यहाँ किए गए ऑर्डर असली नहीं हैं।"; p.dataset.en = "This is a sample website. Orders placed here are not real."; document.body.prepend(p); }
-  words(); if (C.saveOrders) window.PAY.restore((b) => toPay(b, true));
+  // Returning customers: details filled in, order again, and past bills
+  const setZone = (i) => { $("how").value = zones[i - 1] ? i : 0; $("addr-f").hidden = !zone(); };
+  const closePay = () => { placed = null; payPanel(); };
+  words();
+  window.ME.start({
+    fill: (m) => { $("name").value = m.name; $("phone").value = m.phone; $("addr").value = m.addr; setZone(m.zone); draw(); },
+    again: (o) => { const [lo, hi] = lim(o.mode); setZone(o.zone); setMode(o.mode, Math.min(hi, Math.max(lo, o.n))); $("order").scrollIntoView(); $("go").focus({ preventScroll: true }); },
+    see: (m, b) => { closePay(); window.PAY.view(m, b, b.date >= today() ? (x) => toPay(x) : null); }
+  });
+  if (C.saveOrders) window.PAY.restore((b) => toPay(b, true));
 })();

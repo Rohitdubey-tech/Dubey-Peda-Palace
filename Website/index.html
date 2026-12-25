@@ -18,6 +18,7 @@
     <a class="btn" href="#order" data-en="Order now">ऑर्डर कीजिए</a></div>
 </section>
 <main>
+<div class="wrap"><section id="mine" class="mine" hidden></section></div>
 <form id="order" class="wrap" novalidate>
   <div class="pick">
     <h2 data-en="Place your order">अपना ऑर्डर बनाइए</h2>
@@ -32,6 +33,7 @@
     <div class="two"><div><label class="lab" for="name" data-en="Your name">आपका नाम</label><input id="name" autocomplete="name"><p class="err" id="name-e"></p></div>
       <div><label class="lab" for="phone" data-en="Mobile number">मोबाइल नंबर</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel"><p class="err" id="phone-e"></p></div>
       <div><label class="lab" for="date" data-en="Which day?">किस दिन चाहिए?</label><input id="date" type="date"><p class="err" id="date-e"></p></div></div>
+    <div id="keep-f" class="keep"><label><input id="keep" type="checkbox" aria-describedby="keep-n"><span data-en="Remember me on this phone">इस फ़ोन पर मुझे याद रखिए</span></label><p id="keep-n" data-en="Next time your details are filled in and you can see your past orders. Do not tick this on a shared phone.">अगली बार आपकी जानकारी भरी मिलेगी और पुराने ऑर्डर दिखेंगे। फ़ोन कोई और भी चलाता हो, तो यह मत चुनिए।</p></div>
     <fieldset class="pay" id="pay"><legend data-en="How will you pay?">पेमेंट कैसे करेंगे?</legend>
       <label data-m="online"><input type="radio" name="pay" value="online"><span><b data-en="Pay now">अभी पेमेंट करें</b><i data-en="UPI, QR code or card. The bill comes straight away.">UPI, QR कोड या कार्ड। बिल तुरंत मिलेगा।</i></span></label>
       <label data-m="upi"><input type="radio" name="pay" value="upi" checked><span><b data-en="UPI or QR code">UPI या QR कोड</b><i data-en="PhonePe, Google Pay, Paytm">PhonePe, Google Pay, Paytm</i></span></label>
@@ -60,5 +62,5 @@
 </main>
 <a class="bar" id="bar" href="#order"><span id="bar-t"></span><b data-en="Order">ऑर्डर करें</b></a>
 <footer><p id="fssai"></p><p><span id="rep" data-en="The peda pictures are illustrations.">पेड़े की तस्वीरें सांकेतिक हैं।</span> <span data-en="Website by">वेबसाइट:</span> <a href="https://instagram.com/dubexa.digital">Dubexa</a></p><p><a class="pv" href="privacy.html" data-en="Your details and privacy">आपकी जानकारी और गोपनीयता</a></p></footer>
-<script src="config.js"></script><script src="qrcode.js"></script><script src="pay.js"></script><script src="app.js"></script>
+<script src="config.js"></script><script src="qrcode.js"></script><script src="pay.js"></script><script src="me.js"></script><script src="app.js"></script>
 </body></html>
