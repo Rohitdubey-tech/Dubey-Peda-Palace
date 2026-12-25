@@ -14,8 +14,8 @@ globalThis.SHOP = {
   saveOrders: true,                      // true = every order goes to the shop's admin page. Set ADMIN_PASSWORD in Netlify first.
   payment: {
     online: false,                       // leave false for direct UPI. true = Razorpay, with fees. Needs saveOrders and the Razorpay keys in Netlify.
-    upiId: "",                           // the UPI ID that receives payments, e.g. "name@bank". Makes the QR code and Pay button.
-    upiName: "",                         // account name shown in the customer's UPI app
+    upiId: "6299334520@ybl",                           // the UPI ID that receives payments, e.g. "name@bank". Makes the QR code and Pay button.
+    upiName: "Rameshwar Nath Dubey",                         // account name shown in the customer's UPI app
     upiNumber: "6299334520",                       // 10-digit mobile number that receives payments
     cardLink: "",                        // only for cards: payment page from Razorpay or similar, starting with https://
     cash: true                           // cash at the shop or on delivery
