@@ -6,3 +6,7 @@ node_modules/
 Demo/
 Proposal.txt
 Launch steps.txt
+
+# Private pictures: never upload
+/Screenshot*
+/IMG_*
