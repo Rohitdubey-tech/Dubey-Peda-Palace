@@ -95,7 +95,7 @@
     if (!dirty.has("delivery")) { $("s-zones").textContent = ""; S.delivery.forEach(zone); $("s-hh").value = S.hours.hi; $("s-he").value = S.hours.en; $("s-maxkg").value = S.maxKg; $("s-maxpc").value = S.maxPieces; }
     if (!dirty.has("contact")) { $("s-wa").value = S.whatsapp.slice(2); $("s-ph").value = S.phones.join(", "); $("s-ah").value = S.place.hi; $("s-ae").value = S.place.en; $("s-fssai").value = S.fssai; }
     document.querySelectorAll("[data-c]").forEach((e) => { const [k, l] = e.dataset.c.split("."); if (!dirty.has(e.closest("form").id)) e.value = S.content[k][l]; }); if (!dirty.has("faq")) { $("t-faq").textContent = ""; S.content.faq.forEach(faq); }
-    $("s-upi").textContent = `${S.payment.upiId}, ${S.payment.upiName}`; filled = true;
+    $("s-upi").textContent = [S.payment.upiId, S.payment.upiNumber, S.payment.upiName].filter(Boolean).join(", "); filled = true;
   };
   const loadShop = async () => { try { const r = await api("settings"); if (r.code === 401) return A.out(); if (r.code !== 200) throw new Error(r.code); const { upi, ...x } = r.data.shop; Object.assign(S, x); fill(); } catch { document.querySelectorAll(".save-m").forEach((p) => { p.textContent = t().net; }); } };
   const save = async (form, part, data) => {

@@ -5,8 +5,8 @@ window.SITE = (() => {
   let lang = new URLSearchParams(location.search).get("lang") || store.get("peda-site-lang"); if (lang !== "en") lang = "hi"; store.set("peda-site-lang", lang);
   const ic = (n, c = "") => `<svg class="ic ${c}" aria-hidden="true"><use href="icons.svg#${n}"/></svg>`;
   const T = {
-    hi: { gone: "ख़त्म", kg: "किलो", g: "ग्राम", pc: "पीस", ask: "नमस्ते! मुझे पेड़े के बारे में कुछ पूछना है।", call: "कॉल", free: "मुफ़्त", pickup: "दुकान से लेंगे", home: "होम डिलीवरी", cart: (n) => `कार्ट, ${n} पैक`, menu: "मेन्यू", closed: "अभी वेबसाइट से ऑर्डर बंद हैं। दुकान पर कॉल कीजिए।", demo: `DEMO: यहाँ के ऑर्डर सिर्फ़ ${location.host}/admin पर दिखेंगे`, sample: "यह नमूना वेबसाइट है। यहाँ किए गए ऑर्डर असली नहीं हैं।" },
-    en: { gone: "Out of stock", kg: "kg", g: "g", pc: "pieces", ask: "Namaste! I have a question about your peda.", call: "Call", free: "Free", pickup: "Pick up from the shop", home: "Home delivery", cart: (n) => `Cart, ${n} ${n === 1 ? "pack" : "packs"}`, menu: "Menu", closed: "Online orders are closed right now. Please call the shop.", demo: `DEMO: orders placed here appear only at ${location.host}/admin`, sample: "This is a sample website. Orders placed here are not real." }
+    hi: { gone: "ख़त्म", kg: "किलो", g: "ग्राम", pc: "पीस", ask: "नमस्ते! मुझे पेड़े के बारे में कुछ पूछना है।", call: "कॉल", free: "मुफ़्त", pickup: "दुकान से लेंगे", home: "होम डिलीवरी", cart: (n) => `कार्ट, ${n} पैक`, menu: "मेन्यू", closed: "अभी वेबसाइट से ऑर्डर बंद हैं। दुकान पर कॉल कीजिए।" },
+    en: { gone: "Out of stock", kg: "kg", g: "g", pc: "pieces", ask: "Namaste! I have a question about your peda.", call: "Call", free: "Free", pickup: "Pick up from the shop", home: "Home delivery", cart: (n) => `Cart, ${n} ${n === 1 ? "pack" : "packs"}`, menu: "Menu", closed: "Online orders are closed right now. Please call the shop." }
   };
   const t = () => T[lang], rupee = (n) => "₹" + n.toLocaleString("en-IN"), num = (n) => n.toLocaleString("en-IN");
   const NAV = [["home", "./", "होम", "Home"], ["peda", "peda.html", "मिठाई", "Our Sweets"], ["about", "about.html", "हमारे बारे में", "About Us"], ["bulk", "bulk.html", "बड़े ऑर्डर", "Bulk Orders"], ["contact", "contact.html", "संपर्क", "Contact"]];
@@ -59,10 +59,8 @@ window.SITE = (() => {
     $("lang").textContent = lang === "hi" ? "English" : "हिन्दी"; $("lang").lang = lang === "hi" ? "en" : "hi"; $("menu").setAttribute("aria-label", t().menu);
     const n = packs(); $("cart-n").textContent = n || ""; $("cart-a").setAttribute("aria-label", t().cart(n));
     $("closed").hidden = C.open; $("closed").textContent = t().closed; if ($("fssai")) $("fssai").textContent = C.fssai ? "FSSAI: " + C.fssai : "";
-    const tag = $("sample"); if (tag) tag.textContent = C.demo ? t().demo : t().sample;
   };
   take(store.get("peda-shop")); 
-  if (C.demo || C.preview) document.querySelector(".strip").insertAdjacentHTML("beforebegin", '<p class="preview" id="sample"></p>');
   $("lang").onclick = () => { lang = lang === "hi" ? "en" : "hi"; store.set("peda-site-lang", lang); tell(); };
   $("menu").onclick = () => { const on = $("menu").getAttribute("aria-expanded") !== "true"; $("menu").setAttribute("aria-expanded", on); $("nav").classList.toggle("on", on); };
   addEventListener("keydown", (e) => { if (e.key === "Escape" && $("nav").classList.contains("on")) { $("menu").click(); $("menu").focus(); } });
