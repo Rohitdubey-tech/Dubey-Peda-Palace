@@ -1,0 +1,54 @@
+// Customer side. /api/pay/start saves an order (and opens a Razorpay payment if they pay online).
+// /api/pay/claim: the customer says they paid by UPI. Only the shop can mark it as received, on the admin page.
+// /api/pay/status: the customer's own bill, opened with the secret token made for that order.
+// /api/pay/bill returns the bill once a Razorpay payment is confirmed (only used if payment.online is on). Prices always come from config.js, never from the browser.
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { S, env, json, text, indiaDay, razorOn, razorpay, addOrder, getOrder, changeOrder, setPaid, tooMany, KEY } from "../lib/core.mjs";
+
+const view = (o) => ({ ref: o.ref, mode: o.mode, n: o.n, peda: o.peda, fee: o.fee, km: o.km, name: o.name, phone: o.phone, addr: o.addr, date: o.date, total: o.total, pay: o.pay, paid: o.paid, claim: o.claim || null, denied: !!o.denied, cancelled: o.status === "cancelled", created: o.created });
+const mine = (o, token) => { const a = Buffer.from(o?.token || ""), b = Buffer.from(token); return a.length === 48 && a.length === b.length && timingSafeEqual(a, b); };
+const start = async (b, ip) => {
+  const kg = b.mode === "kg", n = b.n, z = b.zone === 0 ? null : S.delivery[b.zone - 1], online = b.pay === "online";
+  const [lo, hi] = kg ? [S.minGrams, S.maxKg * 1000] : [S.minPieces, S.maxPieces];
+  const name = text(b.name, 60), phone = text(b.phone, 10), addr = text(b.addr, 160), date = text(b.date, 10);
+  const realDate = /^\d{4}-\d\d-\d\d$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+  if (!["kg", "pc"].includes(b.mode) || !["online", "upi", "card", "cash"].includes(b.pay) || !Number.isInteger(n) || n < lo || n > hi || z === undefined || !name || !/^[6-9]\d{9}$/.test(phone) || (z && !addr) || !realDate || date < indiaDay() || date > indiaDay(366)) return json(400, { error: "invalid" });
+  if (online && !razorOn()) return json(503, { error: "off" });
+  if (await tooMany("order", ip, 15, 60)) return json(429, { error: "slow" });
+  const peda = kg ? Math.round(n * S.pricePerKg / 1000) : n * S.pricePerPiece, fee = z ? z.charge : 0;
+  const o = await addOrder({ mode: b.mode, n, peda, fee, km: z ? z.km : 0, total: peda + fee, name, phone, addr: z ? addr : "", date, lang: b.lang === "en" ? "en" : "hi", pay: b.pay, paid: null, token: randomBytes(24).toString("hex"), status: "new", created: Math.floor(Date.now() / 1000) });
+  if (!online) return json(200, { status: "placed", bill: view(o), key: o.key, token: o.token });
+  const r = await razorpay("/orders", { amount: o.total * 100, currency: "INR", receipt: o.ref, notes: { key: o.key, name, phone } });
+  await changeOrder(o.key, (x) => ({ ...x, razorpay: r.id }));
+  return json(200, { status: "pay", key: env("RAZORPAY_KEY_ID"), order: r.id, amount: r.amount, ref: o.ref });
+};
+const own = async (b, claim, ip) => {
+  const key = text(b.key, 40), token = text(b.token, 48), utr = text(b.utr, 20);
+  if (!KEY.test(key) || (claim && utr && !/^\d{12}$/.test(utr))) return json(400, { error: "invalid" });
+  let o = await getOrder(key); if (!mine(o, token)) return json(404, { error: "missing" });
+  if (claim) {
+    if (await tooMany("claim", ip, 30, 60)) return json(429, { error: "slow" });
+    o = await changeOrder(key, (x) => x.paid || x.status === "cancelled" ? null : { ...x, pay: "upi", denied: false, claim: { utr, at: Math.floor(Date.now() / 1000) } });
+  }
+  return json(200, { bill: view(o) });
+};
+const bill = async (b) => {
+  const order = text(b.razorpay_order_id, 40), payment = text(b.razorpay_payment_id, 40), given = Buffer.from(text(b.razorpay_signature, 128));
+  const right = Buffer.from(createHmac("sha256", env("RAZORPAY_KEY_SECRET")).update(order + "|" + payment).digest("hex"));
+  if (!/^order_\w+$/.test(order) || !/^pay_\w+$/.test(payment) || given.length !== right.length || !timingSafeEqual(given, right)) return json(400, { error: "invalid" });
+  const [r, p] = await Promise.all([razorpay("/orders/" + order), razorpay("/payments/" + payment)]);
+  if (p.order_id !== order || p.amount !== r.amount || p.currency !== "INR" || !KEY.test(r.notes?.key)) return json(400, { error: "invalid" });
+  if (p.status !== "captured") return json(202, { status: "waiting" });
+  const o = await setPaid(r.notes.key, { method: p.method, id: payment, at: p.created_at });
+  return o ? json(200, { status: "paid", bill: view(o) }) : json(404, { error: "missing" });
+};
+export default async (req, context) => {
+  if (req.method !== "POST") return json(405, { error: "method" });
+  const path = new URL(req.url).pathname;
+  if (path.endsWith("/bill") && !razorOn()) return json(503, { error: "off" });
+  let body; try { body = await req.json(); } catch { return json(400, { error: "invalid" }); }
+  if (!body || typeof body !== "object") return json(400, { error: "invalid" });
+  try { return await (path.endsWith("/start") ? start(body, context?.ip) : path.endsWith("/bill") ? bill(body) : own(body, path.endsWith("/claim"), context?.ip)); }
+  catch (e) { console.error(e.message); return json(502, { error: "failed" }); }
+};
+export const config = { path: ["/api/pay/start", "/api/pay/bill", "/api/pay/claim", "/api/pay/status"] };

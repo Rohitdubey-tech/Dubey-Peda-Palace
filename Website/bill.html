@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill | Dubey Peda Palace</title>
+<!-- For the shop only: keep noindex even after launch -->
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b3a22">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+</head>
+<body class="billpage">
+<div class="top"><header class="wrap"><a class="brand" href="./" data-en="Dubey Peda Palace">दुबे पेड़ा पैलेश</a><div class="tools"><a id="back" href="admin.html" target="peda-admin" data-en="Orders" hidden>ऑर्डर</a><button id="lang" type="button">English</button></div></header></div>
+<main><form id="f" class="wrap" novalidate>
+  <div>
+    <h1 data-en="Make a bill">बिल बनाइए</h1>
+    <p class="can" id="can" role="status" hidden></p>
+    <div class="chips" id="chips"></div>
+    <details id="wa-box"><summary data-en="Have a WhatsApp order? Paste it here">WhatsApp का ऑर्डर है? यहाँ पेस्ट कीजिए</summary>
+    <label class="lab" for="paste" data-en="Paste the customer's WhatsApp order here">ग्राहक का WhatsApp ऑर्डर यहाँ पेस्ट कीजिए</label>
+    <textarea id="paste" rows="4"></textarea>
+    <p class="hint" id="paste-m" role="status" data-en="Or fill in the details below yourself.">या नीचे खुद भर लीजिए।</p>
+    </details>
+    <p class="warn" id="warn" role="alert" hidden></p>
+    <div class="two">
+      <div><label class="lab" for="name" data-en="Customer's name">ग्राहक का नाम</label><input id="name" autocomplete="off" maxlength="60"><p class="err" id="name-e"></p></div>
+      <div><label class="lab" for="phone" data-en="Customer's mobile number">ग्राहक का मोबाइल नंबर</label><input id="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="16"><p class="err" id="phone-e"></p></div>
+      <div><label class="lab" for="qty" data-en="Quantity">मात्रा</label><input id="qty" inputmode="decimal" autocomplete="off" value="1"><p class="err" id="qty-e"></p></div>
+      <div><label class="lab" for="unit" data-en="Kilos or pieces">किलो या पीस</label><select id="unit"><option value="kg" data-en="Kilos">किलो</option><option value="pc" data-en="Pieces">पीस</option></select></div>
+      <div><label class="lab" for="how" data-en="Pickup or delivery">दुकान से या डिलीवरी</label><select id="how"></select></div>
+      <div><label class="lab" for="paid" data-en="Payment">पेमेंट</label><select id="paid"><option value="" data-en="Not paid yet">अभी बाकी है</option><option value="upi" data-en="Received by UPI">UPI से मिल गया</option><option value="cash" data-en="Received in cash">नकद मिल गया</option><option value="card" data-en="Received by card">कार्ड से मिल गया</option></select></div>
+    </div>
+    <div id="addr-f" hidden><label class="lab" for="addr" data-en="Delivery address">डिलीवरी का पता</label><input id="addr" autocomplete="off" maxlength="160"><p class="err" id="addr-e"></p></div>
+  </div>
+  <aside class="bill"><h3 data-en="The bill">बिल</h3>
+    <label class="vh" for="bl" data-en="Language of the bill">बिल की भाषा</label><select id="bl"><option value="hi">बिल हिन्दी में</option><option value="en">Bill in English</option></select>
+    <pre id="view"></pre>
+    <button class="btn" type="button" id="save" data-en="Save this sale" hidden>बिक्री सेव कीजिए</button>
+    <button class="btn" id="wa" type="submit" data-en="Send on WhatsApp">WhatsApp पर भेजिए</button>
+    <button class="btn alt" type="button" id="sms" data-en="Send as text message">SMS से भेजिए</button>
+    <button class="btn alt" type="button" id="next" data-en="Next customer" hidden>अगला ग्राहक</button>
+    <p id="status" role="status"></p></aside>
+</form></main>
+<script src="config.js"></script><script src="bill.js"></script>
+</body></html>

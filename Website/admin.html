@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Dubey Peda Palace</title>
+<!-- For the shop only: keep noindex even after launch -->
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin"><meta name="theme-color" content="#0b3a22">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="top"><header class="wrap"><span class="brand" data-en="Dubey Peda Palace">दुबे पेड़ा पैलेश</span><div class="tools"><button id="lang" type="button">English</button><button id="out" type="button" data-en="Log out" hidden>लॉग आउट</button></div></header></div>
+<main class="wrap">
+  <form id="login" class="login" hidden><h1 data-en="Shop login">दुकान का लॉगिन</h1>
+    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <label class="lab" for="pw" data-en="Password">पासवर्ड</label><input id="pw" type="password" autocomplete="current-password" aria-describedby="pw-e">
+    <p class="err" id="pw-e" role="alert"></p><button class="btn dark" data-en="Log in">लॉग इन कीजिए</button></form>
+  <div id="desk" hidden>
+    <div id="alert" class="alert" role="alert" hidden><div><b id="al-t"></b><p id="al-d"></p></div><div class="al-do"><button type="button" class="btn" id="al-see" data-en="See order">ऑर्डर देखिए</button><button type="button" class="al-ok" id="al-ok" data-en="OK">ठीक है</button></div></div>
+    <div class="live"><p id="live"></p><button type="button" class="ghost" id="snd"></button></div>
+    <nav class="tabs" id="views" aria-label="Admin"><button type="button" data-v="work" data-en="Orders to do">काम के ऑर्डर</button><button type="button" data-v="all" data-en="All orders">सभी ऑर्डर</button><button type="button" data-v="analysis" data-en="Analysis">बिक्री का हिसाब</button></nav>
+    <div id="owner" hidden>
+      <div class="period" id="period" role="group"><button type="button" data-p="today"></button><button type="button" data-p="week"></button><button type="button" data-p="days30"></button><button type="button" data-p="month"></button><button type="button" data-p="all"></button><button type="button" data-p="custom"></button><select id="src" aria-label="Website or shop"><option value=""></option><option value="web"></option><option value="shop"></option></select></div>
+      <div class="dates" id="dates" hidden><label><span data-en="From">कब से</span><input type="date" id="from"></label><label><span data-en="To">कब तक</span><input type="date" id="to"></label></div>
+      <div class="dates" id="tools" hidden><label class="grow"><span data-en="Find by name, mobile or order number">नाम, मोबाइल या ऑर्डर नंबर से खोजिए</span><input type="search" id="find"></label><label><span data-en="Show">क्या दिखाएँ</span><select id="st"><option value=""></option><option value="unpaid"></option><option value="new"></option><option value="accepted"></option><option value="ready"></option><option value="done"></option><option value="cancelled"></option></select></label><button type="button" class="ghost" id="save" data-en="Download for Excel">Excel के लिए डाउनलोड</button></div>
+      <p id="own-msg" class="note owe" role="status"></p><div id="own"></div>
+      <p class="note" data-en="This counts website orders and the shop sales you save, by the day they were made. A shop sale that is not saved is not counted.">इसमें वेबसाइट के ऑर्डर और दुकान की सेव की हुई बिक्री है, जिस दिन हुई उस दिन के हिसाब से। जो बिक्री सेव नहीं की, वह इसमें नहीं है।</p>
+    </div>
+    <div id="work">
+    <div class="head"><h1 data-en="Orders">ऑर्डर</h1><a class="btn make" href="bill.html" target="peda-sale" rel="opener" data-en="Add a shop sale">दुकान की बिक्री जोड़िए</a></div>
+    <dl class="facts"><div><dt data-en="Peda to make today">आज बनाने हैं</dt><dd id="s-make"></dd></div><div><dt data-en="Received for these orders">इन ऑर्डर का मिला</dt><dd id="s-got"></dd></div><div><dt data-en="Still to collect">लेना बाकी</dt><dd id="s-due"></dd></div></dl>
+    <div class="tabs" id="tabs" role="group"><button type="button" data-t="today"></button><button type="button" data-t="next"></button><button type="button" data-t="past"></button></div>
+    <p id="msg" role="status"></p><div id="list"></div>
+    </div>
+  </div>
+</main>
+<script src="config.js"></script><script src="pay.js"></script><script src="report.js"></script><script src="owner.js"></script><script src="alerts.js"></script><script src="admin.js"></script>
+</body></html>

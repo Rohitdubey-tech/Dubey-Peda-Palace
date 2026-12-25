@@ -1,0 +1,18 @@
+# The shop's site. Passwords and keys go in Netlify > Project configuration > Environment variables, never in these files:
+#   ADMIN_PASSWORD (12 or more characters) for /admin
+[build]
+  command = "node scripts/check-live.mjs"
+  publish = "Website"
+[build.environment]
+  NODE_VERSION = "22"
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
