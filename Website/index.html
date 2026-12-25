@@ -3,65 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dubey Peda Palace | Salempur, Arrah</title>
-<meta name="description" content="Order peda from Dubey Peda Palace, Salempur Bazar, Arrah, Bihar. ₹400 per kg or ₹15 per piece. Pickup or home delivery.">
-<meta name="theme-color" content="#0b3a22">
+<meta name="description" content="Order peda from Dubey Peda Palace, Salempur Bazar, Arrah, Bihar. By the kilo or by the piece. Pickup or home delivery.">
+<meta name="theme-color" content="#3f0a12">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shop.css">
 </head>
-<body>
-<section class="hero" id="top">
-  <picture><source media="(max-width:1099px)" srcset="img/hero-phone.webp"><img src="img/hero.webp" alt="" fetchpriority="high"></picture>
-  <header><p class="brand" data-en="Salempur Peda">सलेमपुर पेड़ा</p><button id="lang" type="button" lang="en">English</button></header>
-  <div class="intro"><h1 data-en="Dubey Peda Palace">दुबे पेड़ा पैलेश</h1>
-    <p class="lead"><strong data-en="“Purity is my identity.”">“शुद्धता ही मेरी पहचान है।”</strong><span data-en="Shop pickup or home delivery.">दुकान से ले जाइए, या घर पर मँगवाइए।</span></p>
-    <p class="prices"><span><b id="p-kg"></b> <i data-en="per kg">प्रति किलो</i></span><span><b id="p-pc"></b> <i data-en="per piece">प्रति पीस</i></span></p>
-    <a class="btn" href="#order" data-en="Order now">ऑर्डर कीजिए</a></div>
-</section>
+<body data-page="home">
+<script src="config.js"></script><script src="site.js"></script>
 <main>
-<div class="wrap"><section id="mine" class="mine" hidden></section></div>
-<form id="order" class="wrap" novalidate>
-  <div class="pick">
-    <h2 data-en="Place your order">अपना ऑर्डर बनाइए</h2>
-    <fieldset class="seg"><legend data-en="How would you like to buy?">कैसे खरीदेंगे?</legend>
-      <label><input type="radio" name="mode" value="kg" checked><span data-en="By kilo">किलो में</span></label><label><input type="radio" name="mode" value="pc"><span data-en="By piece">पीस में</span></label></fieldset>
-    <div class="chips" id="chips"></div>
-    <label class="lab" for="amt" id="amt-l"></label>
-    <div class="step"><button type="button" id="less">−</button><div class="num"><input id="amt" type="number" inputmode="decimal" step="any" min="0" aria-describedby="amt-e"><span id="amt-u"></span></div><button type="button" id="more">+</button></div>
-    <p class="err" id="amt-e"></p>
-    <div id="deliv" hidden><label class="lab" for="how" data-en="Pickup or delivery">दुकान से लेंगे या डिलीवरी?</label><select id="how"></select><p class="hint" id="far"></p>
-      <div id="addr-f" hidden><label class="lab" for="addr" data-en="Delivery address">डिलीवरी का पता</label><textarea id="addr" rows="2" autocomplete="street-address"></textarea><p class="err" id="addr-e"></p></div></div>
-    <div class="two"><div><label class="lab" for="name" data-en="Your name">आपका नाम</label><input id="name" autocomplete="name"><p class="err" id="name-e"></p></div>
-      <div><label class="lab" for="phone" data-en="Mobile number">मोबाइल नंबर</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel"><p class="err" id="phone-e"></p></div>
-      <div><label class="lab" for="date" data-en="Which day?">किस दिन चाहिए?</label><input id="date" type="date"><p class="err" id="date-e"></p></div></div>
-    <div id="keep-f" class="keep"><label><input id="keep" type="checkbox" aria-describedby="keep-n"><span data-en="Remember me on this phone">इस फ़ोन पर मुझे याद रखिए</span></label><p id="keep-n" data-en="Next time your details are filled in and you can see your past orders. Do not tick this on a shared phone.">अगली बार आपकी जानकारी भरी मिलेगी और पुराने ऑर्डर दिखेंगे। फ़ोन कोई और भी चलाता हो, तो यह मत चुनिए।</p></div>
-    <fieldset class="pay" id="pay"><legend data-en="How will you pay?">पेमेंट कैसे करेंगे?</legend>
-      <label data-m="online"><input type="radio" name="pay" value="online"><span><b data-en="Pay now">अभी पेमेंट करें</b><i data-en="UPI, QR code or card. The bill comes straight away.">UPI, QR कोड या कार्ड। बिल तुरंत मिलेगा।</i></span></label>
-      <label data-m="upi"><input type="radio" name="pay" value="upi" checked><span><b data-en="UPI or QR code">UPI या QR कोड</b><i data-en="PhonePe, Google Pay, Paytm">PhonePe, Google Pay, Paytm</i></span></label>
-      <label data-m="card"><input type="radio" name="pay" value="card"><span><b data-en="Card">कार्ड</b><i data-en="Debit or credit">डेबिट या क्रेडिट</i></span></label>
-      <label data-m="cash"><input type="radio" name="pay" value="cash"><span><b data-en="Cash">नकद</b><i data-en="At the shop or on delivery">दुकान पर या डिलीवरी पर</i></span></label></fieldset>
-  </div>
-  <aside class="bill"><h3 data-en="Your order">आपका ऑर्डर</h3>
-    <dl aria-live="polite"><div><dt id="b-q"></dt><dd id="b-p"></dd></div><div><dt id="b-h"></dt><dd id="b-d"></dd></div><div class="sum"><dt data-en="Total">कुल</dt><dd id="sum"></dd></div></dl>
-    <button class="btn" type="submit" id="go" data-en="Order on WhatsApp">WhatsApp पर ऑर्डर करें</button>
-    <p class="priv"><span data-en="Your details are used for your order and the shop's accounts.">आपकी जानकारी आपके ऑर्डर और दुकान के हिसाब के लिए है।</span> <a class="pv" href="privacy.html" target="_blank" rel="noopener" data-en="Read more">और पढ़िए</a></p>
-    <p id="status" role="status" data-en="WhatsApp opens with your order written. Press send, and the shop will confirm the time and payment.">WhatsApp पर ऑर्डर लिखा हुआ खुलेगा। बस भेज दीजिए, दुकान समय और पेमेंट बता देगी।</p></aside>
-</form>
-<div class="wrap"><section class="receipt" id="receipt" tabindex="-1" aria-live="polite" hidden></section><section class="paybox" id="paybox" tabindex="-1" hidden></section></div>
-<section class="feast"><img src="img/close.webp" alt="" loading="lazy"><div class="calc">
-  <h2 data-en="For weddings and pujas">शादी और पूजा के लिए</h2><p data-en="Tell us how much you need. The price shows straight away.">जितना चाहिए लिखिए, दाम तुरंत देखिए।</p>
-  <fieldset class="seg"><legend class="vh" data-en="Pieces or kilos">पीस या किलो</legend><label><input type="radio" name="fm" value="pc" checked><span data-en="Pieces">पीस</span></label><label><input type="radio" name="fm" value="kg"><span data-en="Kilos">किलो</span></label></fieldset>
-  <div class="two" id="f-pc"><div><label class="lab" for="ppl" data-en="Number of guests">कितने मेहमान?</label><input id="ppl" type="number" inputmode="numeric" min="1" value="100"></div><div><label class="lab" for="each" data-en="Pieces for each guest">हर मेहमान को कितने पीस?</label><input id="each" type="number" inputmode="numeric" min="1" value="2"></div></div>
-  <div id="f-kg" hidden><label class="lab" for="fkg" data-en="How many kilos?">कितने किलो?</label><input id="fkg" type="number" inputmode="decimal" min="0" step="any" value="10"></div>
-  <p class="answer" aria-live="polite"><span id="f-q"></span><b id="f-p"></b></p>
-  <button class="btn dark" id="use" type="button" data-en="Add this to my order">इसे ऑर्डर में डालिए</button></div></section>
-<section class="photos" id="photos" hidden><div class="wrap"><h2 data-en="From our shop">हमारी दुकान से</h2><div id="pics"></div></div></section>
-<section class="visit"><div class="wrap"><img class="shop" src="img/shop.webp" width="1179" height="1097" alt="दुबे पेड़ा पैलेश की दुकान" loading="lazy"><div><h2 data-en="Come to the shop">दुकान पर आइए</h2>
-  <p class="place" data-en="Salempur Bazar, near the bus stand and Neeraj Electronics">सलेमपुर बाज़ार, बस स्टैंड और नीरज इलेक्ट्रॉनिक्स के पास</p><p data-en="Arrah, Bhojpur, Bihar">आरा, भोजपुर, बिहार</p>
-  <p class="open" data-en="Opening hours">खुलने का समय</p><p class="place" id="hours"></p><a class="chat in" id="chat-2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span data-en="Chat on WhatsApp">WhatsApp पर बात करें</span></a><div class="calls" id="calls"></div>
-  <figure><img src="img/box.webp" width="745" height="340" alt="दुबे पेड़ा पैलेश का डिब्बा" loading="lazy"><figcaption data-en="Look for this name on the box.">डिब्बे पर यही नाम देखकर लीजिए।</figcaption></figure></div></div></section>
+<section class="hero"><picture><source media="(max-width:900px)" srcset="img/hero-phone.webp"><img src="img/hero.webp" width="2000" height="1000" alt="थाली में पेड़ा" fetchpriority="high"></picture>
+  <div class="wrap"><h1 data-en="Dubey Peda Palace">दुबे पेड़ा पैलेश</h1><h2 data-x="heroLine"></h2><p class="txt" data-x="heroText"></p><div class="row"><a class="btn dark" href="peda.html" data-en="Order now">ऑर्डर कीजिए</a><a class="btn line" href="bulk.html" data-en="Weddings and pujas">शादी और पूजा</a></div></div></section>
+<ul class="facts4 wrap"><li><span data-i="scale"></span><div><b><span data-price="kg:1000"></span> <span data-en="per kg">प्रति किलो</span></b><span data-price="pc:1"></span> <span data-en="per piece">प्रति पीस</span></div></li>
+  <li><span data-i="store"></span><div><b data-en="Pick up from the shop">दुकान से लीजिए</b><span data-en="No charge">कोई चार्ज नहीं</span></div></li>
+  <li><span data-i="truck"></span><div><b data-en="Get it delivered">घर मँगवाइए</b><span data-far></span></div></li>
+  <li><span data-i="wallet"></span><div><b data-en="UPI or cash">UPI या नकद</b><span data-en="Your bill appears on the website">बिल वेबसाइट पर मिलता है</span></div></li></ul>
+<section class="sec wrap pair"><img src="img/close.webp" width="990" height="1080" alt="पेड़ा, पास से" loading="lazy"><div><h2 data-en="Only peda">सिर्फ़ पेड़ा</h2><p class="pre" data-x="description"></p><p class="from"><span data-price="kg:250"></span> <small data-en="for 250 g">250 ग्राम</small></p><div class="row"><a class="btn dark" href="peda.html" data-en="Choose your pack">पैक चुनिए</a></div></div></section>
+<section class="gift"><img src="img/gift.webp" width="1500" height="1000" alt="डिब्बे में पेड़ा और गेंदे के फूल" loading="lazy"><div class="wrap"><h2 data-en="For weddings, pujas and festivals">शादी, पूजा और त्योहार</h2><p data-en="Enter the number of guests to see how much peda you need and what it costs.">मेहमानों की संख्या बताइए। कितने पेड़े चाहिए और दाम क्या होगा, तुरंत देखिए।</p><div class="row"><a class="btn" href="bulk.html" data-en="Work out my order">हिसाब लगाइए</a><a class="btn line" data-call data-en="Call the shop">दुकान पर कॉल कीजिए</a></div></div></section>
+<section class="sec wrap pair contact"><div><h2 data-en="Come to the shop">दुकान पर आइए</h2><p data-place></p><dl><div><span data-i="clock"></span><dt data-en="Opening hours">खुलने का समय</dt><dd data-hours></dd></div><div><span data-i="phone"></span><dt data-en="Call us">कॉल कीजिए</dt><dd data-calls></dd></div></dl></div><img src="img/shop.webp" width="1179" height="1097" alt="दुबे पेड़ा पैलेश की दुकान" loading="lazy"></section>
 </main>
-<a class="bar" id="bar" href="#order"><span id="bar-t"></span><b data-en="Order">ऑर्डर करें</b></a>
-<a class="chat" id="chat" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span data-en="Chat on WhatsApp">WhatsApp पर बात करें</span></a>
-<footer><p id="fssai"></p><p><span id="rep" data-en="The peda pictures are illustrations.">पेड़े की तस्वीरें सांकेतिक हैं।</span> <span data-en="Website by">वेबसाइट:</span> <a href="https://instagram.com/dubexa.digital">Dubexa</a></p><p><a class="pv" href="privacy.html" data-en="Your details and privacy">आपकी जानकारी और गोपनीयता</a></p></footer>
-<script src="config.js"></script><script src="qrcode.js"></script><script src="pay.js"></script><script src="me.js"></script><script src="app.js"></script>
+<script src="pages.js"></script>
 </body></html>

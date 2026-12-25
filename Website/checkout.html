@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout | Dubey Peda Palace</title>
+<meta name="description" content="Checkout">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3f0a12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shop.css">
+</head>
+<body data-page="checkout">
+<script src="config.js"></script><script src="site.js"></script>
+<main>
+<div class="wrap checkout"><h1 class="mid" data-en="Checkout">ऑर्डर पूरा कीजिए</h1>
+<ol class="steps"><li><i>1</i><span data-en="Details">जानकारी</span></li><li><i>2</i><span data-en="Payment">पेमेंट</span></li><li><i>3</i><span data-en="Bill">बिल</span></li></ol>
+<section id="mine" class="mine" hidden></section><section id="none" class="mid sec" hidden><h2 data-en="Your cart is empty.">आपका कार्ट खाली है।</h2><div class="row" style="justify-content:center;margin-top:24px"><a class="btn dark" href="peda.html" data-en="Choose peda">पेड़ा चुनिए</a></div></section>
+<form id="order" class="split" novalidate hidden><div>
+  <h2 data-en="Your details">आपकी जानकारी</h2>
+  <div class="two"><div><label class="lab" for="name" data-en="Your name">आपका नाम</label><input id="name" autocomplete="name" maxlength="60"><p class="err" id="name-e"></p></div><div><label class="lab" for="phone" data-en="Mobile number">मोबाइल नंबर</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel"><p class="err" id="phone-e"></p></div></div>
+  <h2 data-en="Pickup or delivery">कब और कैसे चाहिए</h2>
+  <div class="two"><div><label class="lab" for="date" data-en="Which day?">किस दिन चाहिए?</label><input id="date" type="date"><p class="err" id="date-e"></p></div><div id="deliv"><label class="lab" for="how" data-en="Pickup or delivery">दुकान से लेंगे या डिलीवरी?</label><select id="how"></select><p class="hint" id="far"></p></div></div>
+  <div id="addr-f" hidden><label class="lab" for="addr" data-en="Delivery address">डिलीवरी का पता</label><textarea id="addr" rows="2" maxlength="160" autocomplete="street-address" style="min-height:90px"></textarea><p class="err" id="addr-e"></p></div>
+  <h2 data-en="Payment">पेमेंट</h2>
+  <fieldset class="pay" id="pay"><legend class="vh" data-en="How will you pay?">पेमेंट कैसे करेंगे?</legend><label data-m="online"><input type="radio" name="pay" value="online"><span><b data-en="Online">ऑनलाइन</b><i>UPI, card</i></span></label><label data-m="upi"><input type="radio" name="pay" value="upi"><span><b data-en="UPI or QR code">UPI या QR कोड</b><i>PhonePe, Google Pay, Paytm</i></span></label><label data-m="cash"><input type="radio" name="pay" value="cash"><span><b data-en="Cash">नकद</b><i data-en="At the shop or on delivery">दुकान पर या डिलीवरी पर</i></span></label></fieldset>
+  <div id="keep-f" class="keep"><label><input id="keep" type="checkbox" aria-describedby="keep-n"><span data-en="Remember me on this phone">इस फ़ोन पर मुझे याद रखिए</span></label><p id="keep-n" data-en="Next time your details are filled in and you can see your past orders. Do not tick this on a shared phone.">अगली बार आपकी जानकारी भरी मिलेगी और पुराने ऑर्डर दिखेंगे। फ़ोन कोई और भी चलाता हो, तो यह मत चुनिए।</p></div></div>
+  <aside class="bill"><h3 data-en="Your order">आपका ऑर्डर</h3><dl style="margin-bottom:0" id="items"></dl><dl style="margin-top:0" aria-live="polite"><div><dt id="b-h"></dt><dd id="b-d"></dd></div><div class="sum"><dt data-en="Total">कुल</dt><dd id="sum"></dd></div></dl><button class="btn" id="go"></button><p id="status" role="status"></p><p class="priv" id="tip"></p><p class="priv"><span data-en="Your details are used for your order and the shop&#39;s accounts.">आपकी जानकारी आपके ऑर्डर और दुकान के हिसाब के लिए है।</span> <a href="privacy.html" target="_blank" rel="noopener" data-en="Read more">और पढ़िए</a></p><a class="edit" href="cart.html" data-en="Change the cart">कार्ट बदलिए</a></aside></form>
+<section class="receipt" id="receipt" tabindex="-1" aria-live="polite" hidden></section><section class="paybox" id="paybox" tabindex="-1" hidden></section></div>
+</main>
+<script src="qrcode.js"></script><script src="pay.js"></script><script src="me.js"></script><script src="checkout.js"></script>
+</body></html>

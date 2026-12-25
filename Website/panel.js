@@ -1,0 +1,84 @@
+// Dashboard, customers, enquiries, prices, website text and settings on the admin page.
+(() => {
+  const A = window.ADMIN, R = window.REPORT, S = window.SHOP, $ = (id) => document.getElementById(id), { api, el, rupee } = A, num = (n) => n.toLocaleString("en-IN");
+  const T = {
+    hi: { range: { today: "आज", week: "पिछले 7 दिन", days30: "पिछले 30 दिन", month: "इस महीने" }, orders: "कुल ऑर्डर", fresh: "नए, लेना बाकी", doing: "बन रहे या तैयार", given: "दे दिए", sales: "कुल बिक्री", up: (p) => `पिछले समय से ${p}% ज़्यादा`, down: (p) => `पिछले समय से ${p}% कम`, same: "पिछले समय के बराबर", n: (n) => `${num(n)} ऑर्डर`, none: "इस समय में कोई ऑर्डर नहीं है।", head: ["ऑर्डर नंबर", "ग्राहक", "मात्रा", "कुल", "स्थिति"], walk: "दुकान पर आए ग्राहक", gone: "जानकारी हटाई गई", net: "इंटरनेट या सर्वर में दिक्कत है। फिर कोशिश कीजिए।", saving: "सेव हो रहा है…", saved: "सेव हो गया। वेबसाइट पर अब यही दिखेगा।", bad: "सेव नहीं हुआ। ऊपर भरी जानकारी एक बार देखिए।", busy: "सेव नहीं हुआ। फिर कोशिश कीजिए।", cust: ["ग्राहक", "मोबाइल", "ऑर्डर", "कुल खरीद", "पिछला ऑर्डर", ""], see: "ऑर्डर देखिए", nocust: "कोई ग्राहक नहीं मिला।", noenq: "अभी कोई संदेश नहीं है।", call: "कॉल", done: "जवाब दे दिया", undo: "वापस नया कीजिए", del: "हटाइए", sure: "यह संदेश हमेशा के लिए हट जाएगा। हटाएँ?", isnew: "नया", isdone: "जवाब दिया", kg: "किलो", g: "ग्राम", size: "पैक का वज़न सही लिखिए। वही पैक दो बार नहीं हो सकता।", last: "कम से कम एक पैक रखना ज़रूरी है।", many: "ज़्यादा से ज़्यादा 8 पैक रख सकते हैं।", need: "हिन्दी और English, दोनों भरिए।", km: "कितने किमी तक", rs: "चार्ज (₹)", off: "हटाइए", qh: "सवाल (हिन्दी)", qe: "Question (English)", ah: "जवाब (हिन्दी)", ae: "Answer (English)", unsaved: "बदलाव सेव नहीं हुए हैं।" },
+    en: { range: { today: "Today", week: "Last 7 days", days30: "Last 30 days", month: "This month" }, orders: "Total orders", fresh: "New, to accept", doing: "Being made or ready", given: "Given", sales: "Total sales", up: (p) => `${p}% more than the period before`, down: (p) => `${p}% less than the period before`, same: "Same as the period before", n: (n) => `${num(n)} ${n === 1 ? "order" : "orders"}`, none: "No orders in this period.", head: ["Order number", "Customer", "Quantity", "Total", "Status"], walk: "Walk-in customer", gone: "Details deleted", net: "There is a problem with the internet or server. Try again.", saving: "Saving…", saved: "Saved. The website now shows this.", bad: "Not saved. Please check what you entered above.", busy: "Not saved. Please try again.", cust: ["Customer", "Mobile", "Orders", "Total bought", "Last order", ""], see: "See orders", nocust: "No customers found.", noenq: "No messages yet.", call: "Call", done: "Mark as answered", undo: "Mark as new", del: "Delete", sure: "This message will be permanently deleted. Delete it?", isnew: "New", isdone: "Answered", kg: "kg", g: "g", size: "Enter a valid pack weight that is not already listed.", last: "Keep at least one pack.", many: "You can have up to 8 packs.", need: "Fill in both Hindi and English.", km: "Up to how many km", rs: "Charge (₹)", off: "Remove", qh: "Question (Hindi)", qe: "Question (English)", ah: "Answer (Hindi)", ae: "Answer (English)", unsaved: "You have changes that are not saved." }
+  };
+  const t = () => T[A.lang], day = (s) => new Date((s + 19800) * 1000).toISOString().slice(0, 10).split("-").reverse().join("-");
+  let rows = null, people = null, range = "week", ask = 0, filled = false, sizes = [], fail = false; const dirty = new Set();
+
+  /* Dashboard */
+  const report = async (from) => { const r = await api("report?from=" + from); if (r.code === 401) { A.out(); return null; } if (r.code !== 200) throw new Error(r.code); return r.data.rows; };
+  const dash = () => {
+    [...$("d-range").options].forEach((o) => { o.textContent = t().range[o.value]; }); $("d-msg").textContent = fail ? t().net : ""; if (!rows) return;
+    const x = R.range(range, A.today), l = R.within(rows, x.from, x.to), now = R.totals(l), was = R.totals(R.within(rows, x.was.from, x.was.to)), n = (...k) => l.filter((o) => k.includes(o.status)).length, cards = $("d-cards"); cards.textContent = "";
+    const more = (a, b) => { if (!b) return ""; const p = Math.round(Math.abs(a - b) / b * 100); return !p ? t().same : a > b ? t().up(p) : t().down(p); };
+    [[t().orders, num(now.orders), more(now.orders, was.orders)], [t().fresh, num(n("new"))], [t().doing, num(n("accepted", "ready"))], [t().given, num(n("done"))], [t().sales, rupee(now.sales), more(now.sales, was.sales)]].forEach(([k, v, m]) => { const c = el(cards, "div", "", "card"); el(c, "p", k); el(c, "strong", v); if (m) el(c, "small", m); });
+    $("d-line").textContent = $("d-ring").textContent = $("d-last").textContent = "";
+    const time = R.overTime(l, x.from, x.to).points; window.CHART.line($("d-line"), time.map((p) => ({ v: p.orders, short: `${+p.from.slice(8)}/${+p.from.slice(5, 7)}`, main: t().n(p.orders), more: rupee(p.sales), name: p.from.split("-").reverse().join("-") })), `${t().orders}: ${num(now.orders)}`);
+    window.CHART.ring($("d-ring"), ["new", "accepted", "ready", "done", "cancelled"].map((k) => ({ k, name: A.st[k], v: n(k) })), A.lang === "hi" ? "रद्द मिलाकर" : "with cancelled");
+    const last = [...rows].sort((a, b) => b.created - a.created).slice(0, 6); if (!last.length) { el($("d-last"), "p", t().none, "note"); return; }
+    const g = table($("d-last"), t().head, [3]); last.forEach((o) => { const tr = el(g, "tr"), a = el(el(tr, "td"), "button", o.ref, "ref"); a.type = "button"; a.onclick = () => A.detail(o.key); el(tr, "td", o.name || (o.src === "shop" ? t().walk : t().gone)); el(tr, "td", window.PAY.qty(o, A.lang)); el(tr, "td", rupee(o.total), "n"); el(el(tr, "td"), "span", A.st[o.status], "pill " + o.status); });
+  };
+  const table = (to, head, nums) => { const b = el(el(to, "div", "", "scroll"), "table"), h = el(el(b, "thead"), "tr"); head.forEach((x, i) => { el(h, "th", x, nums.includes(i) ? "n" : "").scope = "col"; }); return el(b, "tbody"); };
+  const loadDash = async () => { const me = ++ask; try { const x = R.range(range, A.today), d = await report(x.was.from); if (me !== ask || !d) return; rows = d; fail = false; } catch { fail = true; } dash(); };
+
+  /* Customers */
+  const customers = () => {
+    const box = $("c-list"); box.textContent = ""; if (!people) { if (fail) el(box, "p", t().net, "note owe"); return; } const w = $("c-find").value.trim().toLowerCase(), l = people.filter((p) => !w || `${p.name} ${p.phone}`.toLowerCase().includes(w));
+    if (!l.length) return el(box, "p", t().nocust, "note"); const g = table(box, t().cust, [2, 3]);
+    l.slice(0, 200).forEach((p) => { const tr = el(g, "tr"); el(tr, "td", p.name); el(el(tr, "td"), "a", p.phone).href = "tel:+91" + p.phone; el(tr, "td", num(p.orders), "n"); el(tr, "td", rupee(p.sales), "n"); el(tr, "td", day(p.at)); const b = el(el(tr, "td"), "button", t().see, "ref"); b.type = "button"; b.onclick = () => A.orders(p.phone); });
+  };
+  const loadPeople = async () => { try { const d = await report("2020-01-01"); if (!d) return; people = R.people(d).all.sort((a, b) => b.at - a.at); fail = false; } catch { fail = true; } customers(); };
+
+  /* Enquiries */
+  const enquiries = () => {
+    const box = $("e-list"); box.textContent = ""; if (!A.enquiries.length) return el(box, "p", t().noenq, "note");
+    [...A.enquiries].sort((a, b) => a.done - b.done || b.at - a.at).forEach((e) => {
+      const a = el(box, "article", "", "enq"), h = el(a, "div", "", "enq-h"); el(h, "h2", e.name); el(h, "span", e.done ? t().isdone : t().isnew, "pill " + (e.done ? "done" : "new")); el(a, "p", `${e.phone}, ${day(e.at)}`, "note"); el(a, "p", e.message, "says"); const d = el(a, "div", "", "do");
+      el(d, "a", t().call, e.done ? "" : "main").href = "tel:+91" + e.phone; const w = el(d, "a", "WhatsApp"); w.href = "https://wa.me/91" + e.phone; w.target = "_blank"; w.rel = "noopener noreferrer";
+      const send = (text, body, cls, sure) => { const b = el(d, "button", text, cls); b.type = "button"; b.onclick = async () => { if (sure && !window.confirm(sure)) return; b.disabled = true; try { const r = await api("enquiry", { key: e.key, ...body }); if (r.code === 401) return A.out(); if (r.code !== 200) throw new Error(r.code); A.enquiry(r.data.enquiry, e.key); } catch { b.disabled = false; window.alert(t().net); } }; };
+      send(e.done ? t().undo : t().done, { done: !e.done }); send(t().del, { remove: true }, "no-go", t().sure);
+    });
+  };
+
+  /* Prices, text and settings. The forms are filled once, so a refresh never wipes what is being typed. */
+  const v = (id) => $(id).value.trim(), int = (id) => /^\d+$/.test(v(id)) ? +v(id) : NaN, name = (g) => g < 1000 ? `${g} ${t().g}` : `${g / 1000} ${t().kg}`;
+  const packs = () => { const box = $("p-sizes"), p = int("p-kg"); box.textContent = ""; sizes.forEach((g) => { const li = el(box, "li"); el(li, "b", name(g)); el(li, "span", p > 0 ? rupee(Math.round(g * p / 1000)) : ""); const b = el(li, "button", t().off, "ref"); b.type = "button"; b.setAttribute("aria-label", `${t().off}: ${name(g)}`); b.onclick = () => { if (sizes.length === 1) { $("p-e").textContent = t().last; return; } sizes = sizes.filter((x) => x !== g); touch("product"); packs(); }; }); };
+  const touch = (k) => { dirty.add(k); $(k + "-m").textContent = ""; };
+  const field = (to, label, val, long, num) => { const l = el(to, "label"), s = el(l, "span", label), i = el(l, long ? "textarea" : "input"); if (long) i.rows = 3; if (num) { i.type = "number"; i.min = 0; } i.value = val; return i; };
+  const zone = (z = { km: "", charge: "" }) => { const d = el($("s-zones"), "div", "", "zone"); field(d, t().km, z.km, false, true); field(d, t().rs, z.charge, false, true); const b = el(d, "button", t().off, "ghost"); b.type = "button"; b.onclick = () => { d.remove(); touch("delivery"); }; };
+  const faq = (f = { q: {}, a: {} }) => { const d = el($("t-faq"), "div", "", "faq-i"); field(d, t().qh, f.q.hi || ""); field(d, t().qe, f.q.en || ""); field(d, t().ah, f.a.hi || "", true); field(d, t().ae, f.a.en || "", true); const b = el(d, "button", t().off, "ghost"); b.type = "button"; b.onclick = () => { d.remove(); touch("faq"); }; };
+  const fill = () => {
+    if (!dirty.has("product")) { $("p-open").checked = S.open; $("p-kg").value = S.pricePerKg; $("p-pc").value = S.pricePerPiece; sizes = [...S.sizes]; packs(); }
+    if (!dirty.has("delivery")) { $("s-zones").textContent = ""; S.delivery.forEach(zone); $("s-hh").value = S.hours.hi; $("s-he").value = S.hours.en; $("s-maxkg").value = S.maxKg; $("s-maxpc").value = S.maxPieces; }
+    if (!dirty.has("contact")) { $("s-wa").value = S.whatsapp.slice(2); $("s-ph").value = S.phones.join(", "); $("s-ah").value = S.place.hi; $("s-ae").value = S.place.en; $("s-fssai").value = S.fssai; }
+    document.querySelectorAll("[data-c]").forEach((e) => { const [k, l] = e.dataset.c.split("."); if (!dirty.has(e.closest("form").id)) e.value = S.content[k][l]; }); if (!dirty.has("faq")) { $("t-faq").textContent = ""; S.content.faq.forEach(faq); }
+    $("s-upi").textContent = `${S.payment.upiId}, ${S.payment.upiName}`; filled = true;
+  };
+  const loadShop = async () => { try { const r = await api("settings"); if (r.code === 401) return A.out(); if (r.code !== 200) throw new Error(r.code); const { upi, ...x } = r.data.shop; Object.assign(S, x); fill(); } catch { document.querySelectorAll(".save-m").forEach((p) => { p.textContent = t().net; }); } };
+  const save = async (form, part, data) => {
+    const m = $(form + "-m"), b = $(form).querySelector("button:not([type=button])"); m.textContent = t().saving; b.disabled = true;
+    try { const r = await api("settings", { part, data }); if (r.code === 401) return A.out(); if (r.code === 200) { const { upi, ...x } = r.data.shop; Object.assign(S, x); dirty.delete(form); fill(); } m.textContent = r.code === 200 ? t().saved : r.code === 400 ? t().bad : t().busy; } catch { m.textContent = t().net; } finally { b.disabled = false; }
+  };
+  const forms = {
+    product: () => save("product", "product", { open: $("p-open").checked, pricePerKg: int("p-kg"), pricePerPiece: int("p-pc"), sizes }),
+    delivery: () => save("delivery", "delivery", { delivery: [...$("s-zones").children].map((d) => { const [a, b] = d.querySelectorAll("input"); return { km: a.value === "" ? null : +a.value, charge: b.value === "" ? null : +b.value }; }), hours: { hi: v("s-hh"), en: v("s-he") }, maxKg: int("s-maxkg"), maxPieces: int("s-maxpc") }),
+    contact: () => save("contact", "contact", { whatsapp: v("s-wa").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, ""), phones: v("s-ph").split(",").map((p) => p.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "")).filter(Boolean), place: { hi: v("s-ah"), en: v("s-ae") }, fssai: v("s-fssai").replace(/\s/g, "") }),
+    faq: () => save("faq", "content", { faq: [...$("t-faq").children].map((d) => { const [a, b, c, e] = [...d.querySelectorAll("input,textarea")].map((i) => i.value.trim()); return { q: { hi: a, en: b }, a: { hi: c, en: e } }; }) })
+  };
+  ["hero", "about", "peda"].forEach((f) => { forms[f] = () => { const d = {}; $(f).querySelectorAll("[data-c]").forEach((e) => { const [k, l] = e.dataset.c.split("."); (d[k] ??= {})[l] = e.value.trim(); }); if (Object.values(d).some((x) => !x.hi !== !x.en)) { $(f + "-m").textContent = t().need; return; } save(f, "content", d); }; });
+  for (const k in forms) { $(k).onsubmit = (e) => { e.preventDefault(); forms[k](); }; $(k).addEventListener("input", (e) => { if (e.target.id !== "p-new") touch(k); }); }
+  $("p-kg").oninput = packs; $("p-add").onclick = () => { const g = Math.round(parseFloat($("p-new").value) * ($("p-unit").value === "kg" ? 1000 : 1)), no = sizes.length >= 8 ? t().many : !(g >= S.minGrams && g <= S.maxKg * 1000) || sizes.includes(g) ? t().size : ""; $("p-e").textContent = no; if (no) return; sizes = [...sizes, g].sort((a, b) => a - b); $("p-new").value = ""; touch("product"); packs(); };
+  $("p-new").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("p-add").click(); } }; $("z-add").onclick = () => { zone(); touch("delivery"); }; $("f-add").onclick = () => { faq(); touch("faq"); $("t-faq").lastChild.querySelector("input").focus(); };
+  addEventListener("beforeunload", (e) => { if (dirty.size && !$("desk").hidden) e.preventDefault(); });
+
+  $("d-range").onchange = () => { range = $("d-range").value; loadDash(); }; $("c-find").oninput = customers; let width = innerWidth; addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; if (A.view === "dashboard") dash(); } });
+  let was = "", said = "";
+  A.on((x) => {
+    if (x === true && $("desk").hidden) { rows = people = null; filled = false; dirty.clear(); was = ""; ["d-cards", "d-line", "d-ring", "d-last", "c-list", "e-list"].forEach((k) => { $(k).textContent = ""; }); $("c-find").value = ""; return; }
+    if ($("desk").hidden) return; if (!filled) loadShop(); else if (said !== A.lang) { packs(); if (!dirty.has("delivery")) { $("s-zones").textContent = ""; S.delivery.forEach(zone); } if (!dirty.has("faq")) { $("t-faq").textContent = ""; S.content.faq.forEach(faq); } } said = A.lang;
+    const go = { dashboard: () => { dash(); loadDash(); }, customers: () => { customers(); loadPeople(); }, enquiries }[A.view]; if (go) go(); was = A.view;
+  });
+})();

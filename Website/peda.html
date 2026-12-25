@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order peda | Dubey Peda Palace</title>
+<meta name="description" content="Choose a pack of peda by the kilo or by the piece. Pickup from Salempur Bazar, Arrah, or home delivery.">
+<meta name="theme-color" content="#3f0a12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shop.css">
+</head>
+<body data-page="peda">
+<script src="config.js"></script><script src="site.js"></script>
+<main>
+<section class="prod wrap"><div class="thumbs"><button type="button" data-src="img/top.webp" aria-pressed="true"><img src="img/top.webp" alt="थाली में पेड़ा, ऊपर से"></button><button type="button" data-src="img/close.webp" aria-pressed="false"><img src="img/close.webp" alt="पेड़ा, पास से"></button><button type="button" data-src="img/gift.webp" aria-pressed="false"><img src="img/gift.webp" alt="डिब्बे में पेड़ा"></button><button type="button" data-src="img/box.webp" aria-pressed="false"><img src="img/box.webp" alt="दुकान का डिब्बा"></button></div>
+  <img id="big" src="img/top.webp" width="900" height="900" alt="थाली में पेड़ा, ऊपर से">
+  <div class="buy"><h1 data-en="Peda">पेड़ा</h1><p class="now" aria-live="polite"><b id="price"></b><span id="each"></span></p>
+    <fieldset class="seg"><legend data-en="How would you like to buy?">कैसे खरीदेंगे?</legend><label><input type="radio" name="mode" value="kg" checked><span data-en="By kilo">किलो में</span></label><label><input type="radio" name="mode" value="pc"><span data-en="By piece">पीस में</span></label></fieldset>
+    <div class="chips" id="chips"></div>
+    <div class="lines2"><div><label class="lab" for="amt" data-en="Or type the amount">या मात्रा लिखिए</label><div class="num"><input id="amt" type="number" inputmode="decimal" step="any" min="0"><span id="amt-u"></span></div></div><div><span class="lab" data-en="How many packs">कितने पैक</span><div class="qty"><button type="button" id="less">−</button><output id="q">1</output><button type="button" id="more">+</button></div></div></div><p class="err" id="amt-e"></p>
+    <div class="row"><button class="btn line" type="button" id="add" data-en="Add to cart">कार्ट में डालिए</button><button class="btn dark" type="button" id="buy" data-en="Buy now">अभी खरीदिए</button></div>
+    <p id="done" role="status" hidden><span id="done-t"></span> <a href="cart.html" id="see"></a></p></div></section>
+<section class="wrap info" style="padding-bottom:80px"><div role="tablist" aria-label="Peda"><button type="button" role="tab" id="t-description" data-k="description" aria-controls="info" aria-selected="true" data-en="Description">विवरण</button><button type="button" role="tab" id="t-ingredients" data-k="ingredients" aria-controls="info" aria-selected="false" tabindex=-1 data-en="Ingredients">सामग्री</button><button type="button" role="tab" id="t-storage" data-k="storage" aria-controls="info" aria-selected="false" tabindex=-1 data-en="Storage">कैसे रखें</button></div><div role="tabpanel" id="info" data-x="description" aria-labelledby="t-description"></div></section>
+</main>
+<script src="pages.js"></script>
+</body></html>
