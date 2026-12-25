@@ -61,7 +61,7 @@ window.SITE = (() => {
     const n = packs(); $("cart-n").textContent = n || ""; $("cart-a").setAttribute("aria-label", t().cart(n));
     $("closed").hidden = C.open; $("closed").textContent = t().closed; if ($("fssai")) $("fssai").textContent = C.fssai ? "FSSAI: " + C.fssai : "";
   };
-  take(store.get("peda-shop")); 
+  take(store.get("peda-shop")); chrome(); // fills the header before the page is drawn, so nothing jumps
   $("lang").onclick = () => { lang = lang === "hi" ? "en" : "hi"; store.set("peda-site-lang", lang); tell(); };
   $("menu").onclick = () => { const on = $("menu").getAttribute("aria-expanded") !== "true"; $("menu").setAttribute("aria-expanded", on); $("nav").classList.toggle("on", on); };
   addEventListener("keydown", (e) => { if (e.key === "Escape" && $("nav").classList.contains("on")) { $("menu").click(); $("menu").focus(); } });
